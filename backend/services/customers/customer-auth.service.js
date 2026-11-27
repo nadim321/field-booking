@@ -108,7 +108,7 @@ async function verifyOtp(inputPhone, inputCode, { now = Date.now() } = {}) {
     await connection.query('UPDATE customer_otp_challenges SET consumed_at = ? WHERE id = ?', [new Date(now), challenge.id]);
     const customer = await upsertCustomerAndClaimBookings(connection, phone);
     await connection.commit();
-    const token = jwt.sign({ id: customer.id, role: 'customer', phone_e164: phone }, jwtSecret, { expiresIn: '30d' });
+    const token = jwt.sign(require('../../tenancy/token').stamp({ id: customer.id, role: 'customer', phone_e164: phone }), jwtSecret, { expiresIn: '30d' });
     return { message: 'Phone verified', token, customer: { id: Number(customer.id), phone: phone } };
   } catch (error) {
     try { await connection.rollback(); } catch { /* Transaction may already be committed. */ }
@@ -122,7 +122,7 @@ async function createCustomerSession(phone) {
     await connection.beginTransaction();
     const customer = await upsertCustomerAndClaimBookings(connection, phone);
     await connection.commit();
-    const token = jwt.sign({ id: customer.id, role: 'customer', phone_e164: phone }, jwtSecret, { expiresIn: '30d' });
+    const token = jwt.sign(require('../../tenancy/token').stamp({ id: customer.id, role: 'customer', phone_e164: phone }), jwtSecret, { expiresIn: '30d' });
     return { message: 'Phone verified', token, customer: { id: Number(customer.id), phone } };
   } catch (error) {
     try { await connection.rollback(); } catch { /* Transaction may already be committed. */ }

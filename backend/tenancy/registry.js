@@ -14,6 +14,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const context = require('./context');
 const poolDriver = require('./pool');
+const { subdomainOf } = require('./host');
 
 class TenantRegistry {
   constructor({ controlPlane, base, mediaRoot, poolLimit = 5, maxPools = 50, cacheTtlMs = 30_000, verifyOnUse = true, createPool = poolDriver.createPool, now = Date.now, verify } = {}) {
@@ -35,19 +36,24 @@ class TenantRegistry {
     this.evicted = 0;
   }
 
-  /** A host resolves to a tenant record, or null when the host is unknown. */
+  /**
+   * A host resolves to a tenant record, or null when the host is unknown.
+   *
+   * Precedence: an exact custom-domain mapping wins; otherwise a subdomain of
+   * `TENANT_ROOT_DOMAIN` selects the tenant by its slug. Anything else is
+   * unknown — there is no fallback to a default tenant by host.
+   */
   async resolveHostName(host, rootDomain) {
     const cacheKey = `host:${host}`;
     const cached = this.#cached(cacheKey);
-    if (cached) return cached;
+    if (cached !== undefined) return cached;
     const domains = await this.controlPlane.domains();
-    const tenantId = domains.get(host);
+    let tenantId = domains.get(host);
     if (!tenantId) {
-      // Cache the negative result briefly; a typo or a scan should not hit the DB every time.
-      this.byHostCache.set(cacheKey, { value: null, at: this.now() });
-      return null;
+      const label = subdomainOf(host, rootDomain);
+      if (label) tenantId = label;
     }
-    const tenant = await this.byId(tenantId);
+    const tenant = tenantId ? await this.byId(tenantId) : null;
     this.byHostCache.set(cacheKey, { value: tenant, at: this.now() });
     return tenant;
   }

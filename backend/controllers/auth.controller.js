@@ -34,7 +34,9 @@ exports.login = (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: user.id, username: user.username, role: user.role, auth_version: Number(user.auth_version || 0) },
+      require('../tenancy/token').stamp(
+        { id: user.id, username: user.username, role: user.role, auth_version: Number(user.auth_version || 0) }
+      ),
       JWT_SECRET,
       { expiresIn: '8h' }
     );

@@ -74,6 +74,33 @@ test('hosts resolve to the tenant that owns the domain, never to another tenant'
   assert.equal(await registry.resolveHostName('sylhet.example.com', 'example.com'), null);
 });
 
+test('a subdomain of TENANT_ROOT_DOMAIN resolves by slug without a domain row', async () => {
+  const controlPlane = fakeControlPlane({
+    tenants: [{ id: 'dhaka', slug: 'dhaka', name: 'Dhaka', status: 'active' }],
+    storage: new Map([['dhaka', 'turf_dhaka']])
+    // no tenant_domains rows: the subdomain alone must be enough
+  });
+  const registry = registryWith(controlPlane);
+  const tenant = await registry.resolveHostName('dhaka.example.com', 'example.com');
+  assert.equal(tenant?.id, 'dhaka');
+  assert.equal(await registry.resolveHostName('sylhet.example.com', 'example.com'), null);
+  assert.equal(await registry.resolveHostName('example.com', 'example.com'), null, 'the apex is not a tenant');
+});
+
+test('an exact custom domain still wins over subdomain matching', async () => {
+  const controlPlane = fakeControlPlane({
+    tenants: [
+      { id: 'dhaka', slug: 'dhaka', name: 'Dhaka', status: 'active' },
+      { id: 'sylhet', slug: 'sylhet', name: 'Sylhet', status: 'active' }
+    ],
+    storage: new Map([['dhaka', 'turf_dhaka'], ['sylhet', 'turf_sylhet']]),
+    domains: new Map([['dhaka.example.com', 'sylhet']])
+  });
+  const registry = registryWith(controlPlane);
+  const tenant = await registry.resolveHostName('dhaka.example.com', 'example.com');
+  assert.equal(tenant.id, 'sylhet');
+});
+
 test('pools are created per tenant, cached, and evicted least-recently-used', async () => {
   const pools = fakePoolFactory();
   const controlPlane = fakeControlPlane({

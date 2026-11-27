@@ -1,3 +1,6 @@
+// The suite builds the app without initializing a database, which only makes
+// sense in single-tenant mode; a developer's MULTITENANT=true must not leak in.
+process.env.MULTITENANT = 'false';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');

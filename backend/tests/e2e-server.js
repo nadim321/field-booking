@@ -1,5 +1,8 @@
 // This executable is excluded from releases. No test adapter is selectable by production env.
 if (process.env.NODE_ENV !== 'test') throw new Error('Browser fixture requires NODE_ENV=test');
+// The fixture provisions exactly one throwaway database, so it always runs in
+// single-tenant mode regardless of the developer's .env.
+process.env.MULTITENANT = 'false';
 process.env.SENTRY_DSN = '';
 process.env.SENTRY_FRONTEND_DSN = '';
 process.env.OTP_DEBUG_CODE = 'true';

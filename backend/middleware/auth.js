@@ -28,6 +28,8 @@ module.exports = (req, res, next) => {
     } else if (!['admin', 'owner', 'manager', 'staff'].includes(decoded.role)) {
       return res.status(403).json({ message: 'Admin access required' });
     }
+    const tenantError = require('../tenancy/token').assertMatches(decoded);
+    if (tenantError) return res.status(403).json({ code: 'TENANT_TOKEN_MISMATCH', message: tenantError });
     db.get('SELECT auth_version FROM users WHERE id=?', [decoded.id], (lookupError, user) => {
       if (lookupError) return res.fail(lookupError);
       const tokenVersion = Number.isInteger(decoded.auth_version) ? decoded.auth_version : 0;

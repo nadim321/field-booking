@@ -28,11 +28,15 @@ function createTenantMiddleware({ registry, enabled = tenancy.enabled, rootDomai
     const getRegistry = typeof registry === 'function' ? registry : () => registry;
     const tenantId = autoBind ? autoBind(req) : null;
     try {
+      const resolver = getRegistry();
+      // The database may not be initialized yet (startup, health probes, an
+      // app built without initialization). Answer 503 rather than 500.
+      if (!resolver) return unavailable(res, 'Service is starting', 'TENANCY_NOT_READY');
       const host = normalizeHost(req.hostname);
       let tenant = null;
-      if (tenantId) tenant = await getRegistry().byId(tenantId);
-      else if (host && !isLocalHost(host)) tenant = await getRegistry().resolveHostName(host, rootDomain);
-      else if (host) tenant = await getRegistry().byId(defaultTenant);
+      if (tenantId) tenant = await resolver.byId(tenantId);
+      else if (host && !isLocalHost(host)) tenant = await resolver.resolveHostName(host, rootDomain);
+      else if (host) tenant = await resolver.byId(defaultTenant);
 
       if (!tenant) return res.status(404).json({ message: 'This address is not provisioned for any turf', code: 'TENANT_NOT_FOUND' });
       if (tenant.status !== 'active') return unavailable(res, 'This turf is temporarily unavailable', 'TENANT_UNAVAILABLE');
