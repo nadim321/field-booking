@@ -21,6 +21,10 @@
     "test:release": "node tests/release-smoke.js",
     "payment:reconcile": "node scripts/reconcile-payment.js",
     "admin:create": "node scripts/create-admin.js",
+    "tenant:create": "node scripts/create-tenant.js",
+    "tenant:migrate": "node scripts/migrate-tenant.js",
+    "tenant:list": "node scripts/list-tenants.js",
+    "tenant:register-default": "node tenancy/register-default.js",
     "media:cleanup": "node scripts/media-cleanup.js"
   },
   "dependencies": {

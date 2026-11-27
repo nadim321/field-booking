@@ -192,8 +192,12 @@ async function processTemplate(template) {
   }
 }
 
-/** Runs one full pass: expire old templates, then generate for all active ones. */
-async function runOnce() {
+/**
+ * One full pass for a single tenant. The data functions above use `db`, which
+ * resolves the tenant from the context bound by `runOnce` (or the sole pool in
+ * a single-tenant install).
+ */
+async function runOnceForTenant() {
   await expireOldTemplates();
 
   let templates;
@@ -214,6 +218,11 @@ async function runOnce() {
   for (const template of templates) {
     await processTemplate(template);
   }
+}
+
+/** Runs one full pass across every active tenant (or the sole install). */
+async function runOnce() {
+  return db.forEachTenant(() => runOnceForTenant());
 }
 
 let intervalHandle = null;
@@ -240,5 +249,6 @@ function stop() {
 module.exports = {
   start,
   stop,
-  runOnce // exported for manual/admin-triggered runs and testing
+  runOnce, // exported for manual/admin-triggered runs and testing
+  runOnceForTenant
 };

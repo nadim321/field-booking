@@ -67,6 +67,20 @@ SMS delivery receipts arrive at `POST /api/webhooks/sms-delivery` (bearer `SMS_W
 Booking SMS remains mock by default. `BOOKING_SMS_PROVIDER=json` opts into the HTTPS relay contract documented in [notification operations](docs/NOTIFICATIONS.md). Provider acceptance is tracked separately from mock simulation; delivery is confirmed only by a provider receipt.
 
 The booking result view derives payment messages from a server summary of verified transactions, not redirect query parameters. It distinguishes staff approval from online payment, polls boundedly for delayed callbacks, and restores the last booking ID on a same-tab refresh. Dialogs trap focus, restore it on close, and protect an in-progress submission/navigation from accidental dismissal. Migration 003 introduces attempt metadata; staff use `npm run payment:reconcile -- --transaction ID` for uncertain attempts. See the deployment guide for response states and recovery.
+## Multi-tenant mode (SaaS)
+
+`MULTITENANT=false` (the default) keeps the original topology: one process, one pool, one database. Setting it to `true` turns the same binary into a database-per-tenant service.
+
+- `backend/tenancy/context.js` binds the tenant to an `AsyncLocalStorage`. With tenancy on, a database call outside a tenant context throws `TENANT_CONTEXT_MISSING` instead of silently using a default database.
+- `backend/database.js` keeps its historical exports (`get/run/all/promiseConnection/initialize/close`) and resolves the pool from the context. The 45 modules that import it are unchanged.
+- `backend/tenancy/registry.js` maps a tenant to its pool and media directory. Pools are created lazily, capped by `TENANT_POOL_LIMIT`, and evicted least-recently-used past `TENANT_MAX_POOLS`. A tenant whose migrations are not current is refused (`503 TENANT_SCHEMA_PENDING`).
+- `backend/tenancy/router.js` resolves the request's Host (custom domain, then subdomain of `TENANT_ROOT_DOMAIN`) to a tenant before any route runs. The tenant is never read from a header, body or query parameter. Health and runtime-config stay host-agnostic.
+- `backend/tenancy/control-plane.js` owns the platform database (`tenants`, `tenant_domains`, `tenant_storage`). It is created automatically and holds no booking data. `register-default.js` adopts an existing install as tenant `default` without moving data.
+- `backend/tenancy/bootstrap.js` provisions a tenant: create database, run migrations, seed settings, create the owner, create the media directory, register the tenant.
+- `backend/tenancy/media.js` resolves `MEDIA_DIR/<tenant>`. `db.forEachTenant` runs the season scheduler, notification worker and refund worker once per active tenant, sequentially, isolating one tenant's failure.
+
+Because each tenant has its own database, `users.username`, `customers.phone_e164`, slot/date uniqueness and the single-row `app_settings` branding lock become per-tenant without composite keys or a `venue_id` column. The trade-off is operational: migrations, backups and pool budgets scale with the number of tenants. See [the multitenant roadmap](docs/MULTITENANT_ROADMAP.md) and [deployment](docs/DEPLOYMENT.md#multi-tenant-saas-deployment).
+
 ## Booking price snapshots
 
 Confirmation and each recurring occurrence persist the server-side rate in `bookings.booking_price`. Slot edits never reprice an existing booking. All booking financial consumers use this snapshot; availability continues to use the template rate. Migration 004 labels backfilled prices as legacy estimates. The stats service reads received amounts, balances and completed refund settlements in a consistent transaction. See [financial definitions and rollout](docs/BOOKING_PRICES.md).

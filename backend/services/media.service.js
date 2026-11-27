@@ -2,11 +2,11 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const sharp = require('sharp');
-const config = require('../config/env');
 const venue = require('./venue.service');
+const media = require('../tenancy/media');
 function filePath(filename) {
   if (!/^[a-f0-9-]{36}\.(png|webp)$/.test(filename)) throw venue.failure('Invalid media filename');
-  return path.join(config.mediaDir, filename);
+  return path.join(media.currentMediaDir(), filename);
 }
 async function upload(buffer, kind) {
   if (!['logo','photo','share'].includes(kind)) throw venue.failure('Choose logo, field photo or social share image');
@@ -20,7 +20,7 @@ async function upload(buffer, kind) {
     ({ data: output, info } = await (kind === 'logo' ? pipeline.png() : pipeline.webp({ quality: 82 })).toBuffer({ resolveWithObject: true }));
   } catch { throw venue.failure('Invalid image. Use a non-animated JPEG, PNG or WebP up to 25 megapixels'); }
   const id = randomUUID(), filename = `${id}.${kind === 'logo' ? 'png' : 'webp'}`;
-  await fs.mkdir(config.mediaDir, { recursive: true });
+  await fs.mkdir(media.currentMediaDir(), { recursive: true });
   await fs.writeFile(filePath(filename), output, { flag: 'wx', mode: 0o640 });
   try {
     await venue.transaction(c => c.query('INSERT INTO venue_media (id,kind,filename,width,height) VALUES (?,?,?,?,?)', [id,kind,filename,info.width,info.height]));
@@ -49,7 +49,7 @@ async function cleanup() {
   let removed = 0;
   for (const row of rows) if (await remove(row.id, true)) removed++;
   // Recover files left by a crash between writing the image and inserting its row.
-  for (const filename of await fs.readdir(config.mediaDir).catch(e => { if (e.code === 'ENOENT') return []; throw e; })) {
+  for (const filename of await fs.readdir(media.currentMediaDir()).catch(e => { if (e.code === 'ENOENT') return []; throw e; })) {
     if (!/^[a-f0-9-]{36}\.(png|webp)$/.test(filename)) continue;
     const stat = await fs.lstat(filePath(filename));
     if (!stat.isFile() || stat.mtimeMs > Date.now() - 86400000) continue;

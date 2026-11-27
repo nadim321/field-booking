@@ -9,6 +9,7 @@ const config = require('./config/env');
 const sentry = require('./observability/sentry');
 const { serializeRuntimeConfig } = require('./config/runtime-config');
 const shareMetadata = require('./services/share-metadata');
+const adminAudit = require('./middleware/admin-audit');
 
 function createApp({ publicPath = path.join(__dirname, 'public'), frontendUrl = process.env.FRONTEND_URL, configure = () => {} } = {}) {
   sentry.initialize();
@@ -18,7 +19,8 @@ function createApp({ publicPath = path.join(__dirname, 'public'), frontendUrl = 
   app.use(requestLog);
   app.use(cors());
   app.use(express.json({ limit: '100kb' }));
-  app.use(require('./middleware/admin-audit'));
+  // Health and runtime configuration are host-agnostic; tenant resolution
+  // starts after them so an unprovisioned domain still answers probes.
   app.get('/runtime-config.js', (req, res) => {
     res.set({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
     res.send(serializeRuntimeConfig({ sentryDsn: config.sentryFrontendDsn, release: config.release, environment: config.sentryEnvironment }));
@@ -31,6 +33,14 @@ function createApp({ publicPath = path.join(__dirname, 'public'), frontendUrl = 
       res.json({ status: 'ready' });
     } catch (error) { next(error); }
   });
+
+  // Everything below belongs to a turf. In single-tenant mode this is a no-op.
+  if (config.tenancy.enabled) {
+    app.use(require('./tenancy/router').createTenantMiddleware({
+      registry: () => db.tenancy().registry
+    }));
+  }
+  app.use('/api', adminAudit);
   configure(app);
   require('./routes')(app);
   app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found' }));

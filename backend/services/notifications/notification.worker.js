@@ -1,4 +1,5 @@
 const {randomUUID}=require('node:crypto');
+const db=require('../../database');
 const outbox=require('./outbox.service');
 const {bookingProvider}=require('./providers/sms.provider');
 const logger=require('../../utils/logger');
@@ -61,7 +62,7 @@ async function processClaim(job,provider,now) {
   } catch { await finish(job,'failed',now(),'SMS_PROVIDER_FAILED_OR_TIMEOUT'); }
   finally {clearTimeout(timer);}
 }
-async function runOnce({provider=defaultProvider,now=()=>Date.now()}={}) {
+async function runOnceForTenant({provider=defaultProvider,now=()=>Date.now()}={}) {
   await outbox.initializeExisting(now());
   const expired=await outbox.transaction(async c=>(await c.query("SELECT * FROM notification_jobs WHERE status='processing' AND lease_until<=? ORDER BY id LIMIT 100",[now()]))[0]);
   for (const job of expired) await finish(job,'interrupted',now(),'WORKER_LEASE_EXPIRED');
@@ -79,6 +80,10 @@ async function runOnce({provider=defaultProvider,now=()=>Date.now()}={}) {
     }
   }
 }
+/** One pass across every active tenant (or the sole install). */
+async function runOnce(options={}) {
+  return db.forEachTenant(() => runOnceForTenant(options));
+}
 let interval, running;
 function start() {
   if(interval) return;
@@ -89,4 +94,4 @@ function start() {
   tick(); interval=setInterval(tick,60000);
 }
 async function stop(){clearInterval(interval);interval=null;if(running) await running;}
-module.exports={start,stop,runOnce,refreshAndClaim,processClaim,LEASE_MS};
+module.exports={start,stop,runOnce,runOnceForTenant,refreshAndClaim,processClaim,LEASE_MS};

@@ -4,6 +4,10 @@ const rawPort = process.env.PORT || 5000;
 const port = /^\d+$/.test(String(rawPort)) ? Number(rawPort) : rawPort;const { release } = require('./release');
 const requestedDriver = (process.env.DB_DRIVER || 'mysql').toLowerCase();
 const databaseDriver = ({ pg: 'postgres', pgsql: 'postgres', postgresql: 'postgres' })[requestedDriver] || requestedDriver;
+const positiveInt = (value, fallback) => {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+};
 module.exports = {
   port,
   mediaDir: path.resolve(process.env.MEDIA_DIR || path.join(__dirname, '..', '..', 'media')),
@@ -14,6 +18,17 @@ module.exports = {
   paymentPublicBaseUrl: process.env.PAYMENT_PUBLIC_BASE_URL || `http://localhost:${port}`,
   publicSiteUrl: (process.env.PUBLIC_SITE_URL || '').trim().replace(/\/$/, ''),
   bookingSmsProvider: (process.env.BOOKING_SMS_PROVIDER || 'mock').toLowerCase(),
+  tenancy: {
+    enabled: process.env.MULTITENANT === 'true',
+    controlDatabase: process.env.CONTROL_DB_NAME || 'booking_control',
+    rootDomain: (process.env.TENANT_ROOT_DOMAIN || '').trim().toLowerCase().replace(/^\.+/, ''),
+    // The tenant that owns the host when the request host cannot be matched.
+    // Only honoured for single-tenant installs and local hosts.
+    defaultTenant: process.env.DEFAULT_TENANT || 'default',
+    poolLimit: positiveInt(process.env.TENANT_POOL_LIMIT, 5),
+    maxPools: positiveInt(process.env.TENANT_MAX_POOLS, 50),
+    cacheTtlMs: positiveInt(process.env.TENANT_CACHE_TTL_MS, 30000)
+  },
   database: {
     driver: databaseDriver,
     host: process.env.DB_HOST || 'localhost',
@@ -32,6 +47,12 @@ module.exports = {
     }
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be a valid TCP port');
     if (!['mysql', 'postgres'].includes(this.database.driver)) throw new Error('DB_DRIVER must be mysql or postgres');
+    if (this.tenancy.enabled) {
+      if (process.env.NODE_ENV === 'production' && !this.tenancy.rootDomain) throw new Error('TENANT_ROOT_DOMAIN is required when MULTITENANT=true in production');
+      if (this.tenancy.rootDomain && !/^[a-z0-9.-]+$/.test(this.tenancy.rootDomain)) throw new Error('TENANT_ROOT_DOMAIN must be a bare host name');
+      if (!/^[A-Za-z0-9_]+$/.test(this.tenancy.controlDatabase)) throw new Error('CONTROL_DB_NAME may contain only letters, digits and underscores');
+      if (this.tenancy.controlDatabase === this.database.database) throw new Error('CONTROL_DB_NAME must differ from DB_NAME');
+    }
     if (!['mock', 'json'].includes(this.bookingSmsProvider)) throw new Error('BOOKING_SMS_PROVIDER must be mock or json');
     if (this.bookingSmsProvider === 'json') {
       let endpoint;

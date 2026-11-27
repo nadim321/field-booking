@@ -120,11 +120,11 @@ async function run(client, sql, values = []) {
   return [{ insertId: insertedId, lastID: insertedId, affectedRows: result.rowCount, changes: result.rowCount, rowCount: result.rowCount }, result.fields];
 }
 
-function createPool(config) {
+function createPool(config, { max = 10 } = {}) {
   const poolConfig = config.connectionString
     ? { connectionString: config.connectionString }
     : { host: config.host, port: config.port, user: config.user, password: config.password, database: config.database };
-  const pool = new Pool({ ...poolConfig, max: 10, connectionTimeoutMillis: 10000, ssl: config.ssl ? { rejectUnauthorized: false } : undefined });
+  const pool = new Pool({ ...poolConfig, max, connectionTimeoutMillis: 10000, ssl: config.ssl ? { rejectUnauthorized: false } : undefined });
   return {
     promise() { return this; },
     getConnection(callback) {

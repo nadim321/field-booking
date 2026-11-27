@@ -69,6 +69,21 @@ Admin Management supports owner, manager and staff accounts. Existing `admin` ac
 
 Run a separate backend service with its own empty demo database; never point the demo service at production data. Set `DEMO_ADMIN_LOGIN_ENABLED=true` only on that service, then run `npm run seed:demo --prefix backend` once to create the read-only `admin` / `admin123` account and synthetic booking examples. The admin login page autofills these credentials while demo mode is enabled. Demo admin tokens can only use read-only admin GET endpoints; write requests are rejected. Keep `DEMO_ADMIN_LOGIN_ENABLED=false` on every production service, use sandbox payment credentials (`SSLCOMMERZ_IS_LIVE=false`), and disable background scheduler/refund/notification workers unless the demo configuration specifically needs them.
 
+### Multi-tenant (SaaS) deployment
+
+Leave `MULTITENANT=false` for a single-turf installation; behaviour is unchanged. To serve several turf owners from one deployment, each owner gets its own database and a shared control-plane database lists them.
+
+1. Set `MULTITENANT=true`, `CONTROL_DB_NAME` (must differ from `DB_NAME`), and `TENANT_ROOT_DOMAIN` (e.g. `example.com` resolves `dhaka.example.com` to tenant `dhaka`). In production `TENANT_ROOT_DOMAIN` is required.
+2. Adopt the existing installation as tenant `default`: `npm run tenant:register-default`. No data moves; the tenant points at the current `DB_NAME`.
+3. Create each new owner: `npm run tenant:create -- --id <id> --name "<Turf name>" --host <id>.example.com --owner-username <name>`, supplying the password via `TENANT_OWNER_PASSWORD` so it never lands in shell history. This creates the database, applies all migrations, seeds settings, creates the owner account and its media directory.
+4. Apply schema changes with `npm run tenant:migrate` (every tenant) or `npm run tenant:migrate -- --id <id>`; use `-- --check` to report drift only. The command exits non-zero when any tenant fails, so a release pipeline stops rather than shipping against a stale schema.
+5. Give every tenant database and the control plane the same server credentials; tenant databases are selected per request. A tenant whose schema is behind is refused with `503 TENANT_SCHEMA_PENDING` instead of serving stale rows.
+6. Size the pools: `TENANT_POOL_LIMIT` (default 5) per tenant and `TENANT_MAX_POOLS` (default 50) open pools overall, evicted least-recently-used. A 20-tenant deployment therefore needs at most ~100 connections, not 200.
+7. DNS: point a wildcard record at the service and install a wildcard certificate. Unknown hosts return `404 TENANT_NOT_FOUND`; they never fall back to another owner's data.
+8. Workers and the scheduler are tenant-aware automatically (`db.forEachTenant`); still run them in only one process. `npm run tenant:list` shows every tenant, its storage target and its hosts.
+
+Tenant media is written under `MEDIA_DIR/<tenant>/`; back it up together with the tenant databases. Suspend a tenant with `tenants.status` in the control plane: their requests return `503` while other tenants keep serving.
+
 ## Monitoring
 
 Collect process stdout/stderr with the host supervisor. Filter structured JSON records by `level=error` and correlate requests using `X-Request-ID`. Request logs omit bodies, query strings and authorization headers; keep log access restricted because older notification adapters still log delivery details. Monitor 5xx rate, readiness failures and unexpected process exits in the hosting provider's existing alert system.

@@ -33,6 +33,8 @@ The release ZIP appears in `artifacts/`; packaging does not deploy it. See [arch
 
 Browser tests require Playwright Chromium (or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` pointing to installed Chrome) and MySQL privileges to create/drop isolated test databases. Run `RUN_DB_TESTS=1 RUN_BACKUP_TESTS=1 npm run test:integration --prefix backend` for concurrency and backup/restore checks. Verify an archive using `npm run test:release --prefix backend -- ../artifacts/booking-RELEASE.zip`.
 
+Multi-tenant (SaaS) mode is off by default. Set `MULTITENANT=true` to serve many turf owners from one process, each with an isolated database registered in a control plane: `npm run tenant:register-default` adopts the current installation, `npm run tenant:create -- --id <id> --name "<name>" --host <id>.example.com` provisions a new owner, and `npm run tenant:migrate`/`tenant:list` operate across them. See [multi-tenant deployment](docs/DEPLOYMENT.md#multi-tenant-saas-deployment) and the [roadmap](docs/MULTITENANT_ROADMAP.md).
+
 Payment retries reuse the persisted gateway attempt; unknown outcomes require verification. Staff can run `npm run payment:reconcile --prefix backend -- --transaction TRANSACTION_ID`. Deploy migration 003 before using these changes. Customer access and cancellation rates remain unchanged.
 
 Production error tracking is optional: set `SENTRY_DSN` for the backend and `SENTRY_FRONTEND_DSN` for the browser. The release workflow uploads private frontend source maps using GitHub Sentry secrets; see the deployment guide for setup.

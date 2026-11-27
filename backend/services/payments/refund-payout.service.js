@@ -110,9 +110,14 @@ async function processJob(job, { provider = sslcommerz, now = Date.now() } = {})
   }
 }
 
-async function runOnce({ now = Date.now(), provider = sslcommerz } = {}) {
+async function runOnceForTenant({ now = Date.now(), provider = sslcommerz } = {}) {
   const jobs = await claimDue(now);
   for (const job of jobs) await processJob(job, { now, provider });
+}
+
+/** One pass across every active tenant (or the sole install). */
+async function runOnce(options = {}) {
+  return db.forEachTenant(() => runOnceForTenant(options));
 }
 
 let interval;
@@ -127,4 +132,4 @@ function start() {
   tick(); interval = setInterval(tick, 30_000);
 }
 
-module.exports = { queueForCancellation, claimDue, processJob, runOnce, start, stop, RETRY_MS, POLL_MS };
+module.exports = { queueForCancellation, claimDue, processJob, runOnce, runOnceForTenant, start, stop, RETRY_MS, POLL_MS };
