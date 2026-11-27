@@ -39,9 +39,20 @@ async function runForEachTenant(source, task, { concurrency = 1 } = {}) {
   return results;
 }
 
-/** Convenience source over a TenantRegistry's control plane. */
+/**
+ * Every active tenant, fully resolved through the registry so each record
+ * carries its database and media directory. Listing raw control-plane rows
+ * would omit the storage target, and a pool cached from such a record would
+ * silently point at the base database.
+ */
 function fromRegistry(registry) {
-  return { tenants: () => registry.controlPlane.listTenants() };
+  return {
+    async tenants() {
+      const rows = await registry.controlPlane.listTenants();
+      const resolved = await Promise.all(rows.map(row => registry.byId(row.id)));
+      return resolved.filter(Boolean);
+    }
+  };
 }
 
 module.exports = { runForEachTenant, fromRegistry };

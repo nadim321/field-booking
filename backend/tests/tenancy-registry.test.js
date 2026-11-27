@@ -13,6 +13,7 @@ function fakeControlPlane({ tenants = [], storage = new Map(), domains = new Map
     async findTenant(id) {
       return rows.get(id) || tenants.find(t => t.slug === id) || null;
     },
+    async listTenants() { return tenants; },
     async storage(tenantId) {
       const target = storage.get(tenantId);
       return target === undefined ? null : { tenant_id: tenantId, provider: 'database', target };
@@ -142,6 +143,44 @@ test('a data query outside a tenant context fails closed in multi-tenant mode', 
   const tenant = await registry.byId('dhaka');
   const pool = await context.run(tenant, () => registry.poolForCurrent());
   assert.ok(pool);
+});
+
+test('a pool cached from a tenant record without a database is replaced once the target is known', async () => {
+  const pools = fakePoolFactory();
+  const controlPlane = fakeControlPlane({
+    tenants: [{ id: 'dhaka', slug: 'dhaka', name: 'Dhaka', status: 'active' }],
+    storage: new Map([['dhaka', 'turf_dhaka']])
+  });
+  const registry = registryWith(controlPlane, { createPool: pools.createPool });
+
+  // This is what the background-job source used to pass: no database field.
+  const bare = { id: 'dhaka', slug: 'dhaka', status: 'active' };
+  await registry.poolFor(bare);
+  assert.equal(pools.created[0].target.database, 'turf_booking', 'first pool falls back to the base database');
+  assert.equal(pools.created[0].ended, false);
+
+  // The real record carries the storage target; the stale pool must not be reused.
+  const resolved = await registry.byId('dhaka');
+  await registry.poolFor(resolved);
+  assert.equal(pools.created.length, 2);
+  assert.equal(pools.created[0].ended, true, 'the base-database pool is closed');
+  assert.equal(pools.created[1].target.database, 'turf_dhaka');
+});
+
+test('per-tenant background work resolves tenants through the registry', async () => {
+  const controlPlane = fakeControlPlane({
+    tenants: [
+      { id: 'dhaka', slug: 'dhaka', name: 'Dhaka', status: 'active' },
+      { id: 'sylhet', slug: 'sylhet', name: 'Sylhet', status: 'paused' }
+    ],
+    storage: new Map([['dhaka', 'turf_dhaka'], ['sylhet', 'turf_sylhet']])
+  });
+  const registry = registryWith(controlPlane);
+  const { fromRegistry } = require('../tenancy/per-tenant');
+  const tenants = await fromRegistry(registry).tenants();
+  assert.equal(tenants.length, 2);
+  for (const tenant of tenants) assert.ok(tenant.database, `${tenant.id} must carry its database`);
+  assert.equal(tenants.find(t => t.id === 'dhaka').database, 'turf_dhaka');
 });
 
 test('a tenant whose schema is behind is refused and gets no pool', async () => {

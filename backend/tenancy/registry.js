@@ -96,15 +96,22 @@ class TenantRegistry {
       error.code = 'TENANT_UNAVAILABLE';
       throw error;
     }
+    const database = tenant.database || this.base.database;
     const existing = this.pools.get(tenant.id);
-    if (existing) { existing.lastUsed = this.now(); return existing.pool; }
+    if (existing) {
+      if (existing.database === database) { existing.lastUsed = this.now(); return existing.pool; }
+      // A pool created from a record without a storage target points at the
+      // base database. Never reuse it once the tenant names its own.
+      this.pools.delete(tenant.id);
+      await poolDriver.endPool(existing.pool);
+    }
 
     await this.#ensureCapacity();
     const target = tenant.database
       ? poolDriver.withDatabase(this.base, tenant.database)
       : this.base;
     const pool = this.createPool(target, { connectionLimit: this.poolLimit });
-    const entry = { pool, lastUsed: this.now(), verified: false };
+    const entry = { pool, database, lastUsed: this.now(), verified: false };
     this.pools.set(tenant.id, entry);
     if (this.verifyOnUse) {
       try {
