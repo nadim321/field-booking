@@ -26,6 +26,7 @@
     "tenant:migrate": "node scripts/migrate-tenant.js",
     "tenant:list": "node scripts/list-tenants.js",
     "tenant:register-default": "node tenancy/register-default.js",
+    "tenant:clone-slots": "node scripts/clone-slots.js",
     "media:cleanup": "node scripts/media-cleanup.js"
   },
   "dependencies": {
