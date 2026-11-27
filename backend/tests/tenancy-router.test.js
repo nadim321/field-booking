@@ -100,6 +100,46 @@ test('a request cannot choose its tenant through a header', async () => {
   }
 });
 
+test('a *.localhost host resolves to the tenant with that id', async () => {
+  const middleware = createTenantMiddleware({
+    registry: () => fakeRegistry({ dhaka, sylhet }), enabled: true, rootDomain: ['example.com']
+  });
+  const result = await withServer(middleware, (req, res) => res.json({ tenant: context.current()?.id || null }), 'dhaka.localhost');
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { tenant: 'dhaka' });
+});
+
+test('several root domains can be configured at once', async () => {
+  // Uses the real registry so root-domain matching itself is under test.
+  const { TenantRegistry } = require('../tenancy/registry');
+  const tenants = [
+    { id: 'dhaka', slug: 'dhaka', name: 'Dhaka', status: 'active' },
+    { id: 'sylhet', slug: 'sylhet', name: 'Sylhet', status: 'active' }
+  ];
+  const registry = new TenantRegistry({
+    base: { driver: 'mysql', database: 'turf_booking' },
+    mediaRoot: '/tmp/tenancy-router-media',
+    verifyOnUse: false,
+    controlPlane: {
+      async findTenant(id) { return tenants.find(t => t.id === id) || null; },
+      async storage() { return null; },
+      async domains() { return new Map(); }
+    }
+  });
+  const middleware = createTenantMiddleware({ registry: () => registry, enabled: true, rootDomain: ['example.com', 'turf.test'] });
+  for (const [host, expected] of [['dhaka.example.com', 'dhaka'], ['sylhet.turf.test', 'sylhet']]) {
+    const result = await withServer(middleware, (req, res) => res.json({ tenant: context.current()?.id || null }), host);
+    assert.equal(result.status, 200, host);
+    assert.equal(result.body.tenant, expected);
+  }
+});
+
+test('an unknown *.localhost name is still refused', async () => {
+  const middleware = createTenantMiddleware({ registry: () => fakeRegistry({ dhaka }), enabled: true, rootDomain: ['example.com'] });
+  const result = await withServer(middleware, (req, res) => res.json({ tenant: context.current()?.id || null }), 'nope.localhost');
+  assert.equal(result.status, 404);
+});
+
 test('single-tenant mode leaves requests untouched', async () => {
   const middleware = createTenantMiddleware({ enabled: false });
   const result = await withServer(middleware, (req, res) => res.json({ bound: context.has() }), 'anything.test');

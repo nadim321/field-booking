@@ -40,8 +40,8 @@ class TenantRegistry {
    * A host resolves to a tenant record, or null when the host is unknown.
    *
    * Precedence: an exact custom-domain mapping wins; otherwise a subdomain of
-   * `TENANT_ROOT_DOMAIN` selects the tenant by its slug. Anything else is
-   * unknown — there is no fallback to a default tenant by host.
+   * any configured root domain selects the tenant by its slug. Anything else
+   * is unknown — there is no fallback to a default tenant by host.
    */
   async resolveHostName(host, rootDomain) {
     const cacheKey = `host:${host}`;
@@ -50,8 +50,11 @@ class TenantRegistry {
     const domains = await this.controlPlane.domains();
     let tenantId = domains.get(host);
     if (!tenantId) {
-      const label = subdomainOf(host, rootDomain);
-      if (label) tenantId = label;
+      const roots = Array.isArray(rootDomain) ? rootDomain : [rootDomain].filter(Boolean);
+      for (const root of roots) {
+        const label = subdomainOf(host, root);
+        if (label) { tenantId = label; break; }
+      }
     }
     const tenant = tenantId ? await this.byId(tenantId) : null;
     this.byHostCache.set(cacheKey, { value: tenant, at: this.now() });

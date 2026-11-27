@@ -21,7 +21,11 @@ module.exports = {
   tenancy: {
     enabled: process.env.MULTITENANT === 'true',
     controlDatabase: process.env.CONTROL_DB_NAME || 'booking_control',
-    rootDomain: (process.env.TENANT_ROOT_DOMAIN || '').trim().toLowerCase().replace(/^\.+/, ''),
+    // A comma-separated list: production usually has one apex, while local
+    // development may use both `example.com` and `localhost`.
+    rootDomains: (process.env.TENANT_ROOT_DOMAIN || '')
+      .split(',').map(value => value.trim().toLowerCase().replace(/^\.+/, '')).filter(Boolean),
+    rootDomain: (process.env.TENANT_ROOT_DOMAIN || '').split(',')[0].trim().toLowerCase().replace(/^\.+/, ''),
     // The tenant that owns the host when the request host cannot be matched.
     // Only honoured for single-tenant installs and local hosts.
     defaultTenant: process.env.DEFAULT_TENANT || 'default',
@@ -49,7 +53,9 @@ module.exports = {
     if (!['mysql', 'postgres'].includes(this.database.driver)) throw new Error('DB_DRIVER must be mysql or postgres');
     if (this.tenancy.enabled) {
       if (process.env.NODE_ENV === 'production' && !this.tenancy.rootDomain) throw new Error('TENANT_ROOT_DOMAIN is required when MULTITENANT=true in production');
-      if (this.tenancy.rootDomain && !/^[a-z0-9.-]+$/.test(this.tenancy.rootDomain)) throw new Error('TENANT_ROOT_DOMAIN must be a bare host name');
+      for (const root of this.tenancy.rootDomains) {
+        if (!/^[a-z0-9.-]+$/.test(root)) throw new Error(`TENANT_ROOT_DOMAIN entries must be bare host names: ${root}`);
+      }
       if (!/^[A-Za-z0-9_]+$/.test(this.tenancy.controlDatabase)) throw new Error('CONTROL_DB_NAME may contain only letters, digits and underscores');
       if (this.tenancy.controlDatabase === this.database.database) throw new Error('CONTROL_DB_NAME must differ from DB_NAME');
     }

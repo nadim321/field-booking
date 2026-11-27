@@ -18,10 +18,11 @@ function unavailable(res, message, code) {
 }
 
 /**
- * @param {{ registry: () => any, enabled: boolean, rootDomain?: string,
+ * @param {{ registry: () => any, enabled: boolean, rootDomain?: string|string[],
  *           defaultTenant?: string, autoBind?: (req: any) => string|null }} options
  */
-function createTenantMiddleware({ registry, enabled = tenancy.enabled, rootDomain = tenancy.rootDomain,
+function createTenantMiddleware({ registry, enabled = tenancy.enabled,
+  rootDomain = tenancy.rootDomains?.length ? tenancy.rootDomains : tenancy.rootDomain,
   defaultTenant = tenancy.defaultTenant, autoBind } = {}) {
   return async function tenantMiddleware(req, res, next) {
     if (!enabled) return next();
@@ -35,7 +36,17 @@ function createTenantMiddleware({ registry, enabled = tenancy.enabled, rootDomai
       const host = normalizeHost(req.hostname);
       let tenant = null;
       if (tenantId) tenant = await resolver.byId(tenantId);
-      else if (host && !isLocalHost(host)) tenant = await resolver.resolveHostName(host, rootDomain);
+      else if (host && !isLocalHost(host)) {
+        tenant = await resolver.resolveHostName(host, rootDomain);
+        // `dhaka.localhost` is not matched by root-domain rules, yet browsers
+        // resolve any *.localhost name to the loopback address. Try the
+        // subdomain label as a tenant id so local development needs no hosts
+        // file entry.
+        if (!tenant) {
+          const label = /^([a-z0-9-]+)\.localhost$/.exec(host)?.[1];
+          if (label) tenant = await resolver.byId(label);
+        }
+      }
       else if (host) tenant = await resolver.byId(defaultTenant);
 
       if (!tenant) return res.status(404).json({ message: 'This address is not provisioned for any turf', code: 'TENANT_NOT_FOUND' });
