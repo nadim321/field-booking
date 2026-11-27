@@ -79,7 +79,7 @@ The booking result view derives payment messages from a server summary of verifi
 - `backend/tenancy/bootstrap.js` provisions a tenant: create database, run migrations, seed settings, create the owner, create the media directory, register the tenant.
 - `backend/tenancy/media.js` resolves `MEDIA_DIR/<tenant>`. `db.forEachTenant` runs the season scheduler, notification worker and refund worker once per active tenant, sequentially, isolating one tenant's failure.
 
-Because each tenant has its own database, `users.username`, `customers.phone_e164`, slot/date uniqueness and the single-row `app_settings` branding lock become per-tenant without composite keys or a `venue_id` column. The trade-off is operational: migrations, backups and pool budgets scale with the number of tenants. See [the multitenant roadmap](docs/MULTITENANT_ROADMAP.md) and [deployment](docs/DEPLOYMENT.md#multi-tenant-saas-deployment).
+Because each tenant has its own database, `users.username`, `customers.phone_e164`, slot/date uniqueness and the single-row `app_settings` branding lock become per-tenant without composite keys or a `venue_id` column. The trade-off is operational: migrations, backups and pool budgets scale with the number of tenants. See [adding a new tenant](docs/TENANT_ONBOARDING.md), [the multitenant roadmap](docs/MULTITENANT_ROADMAP.md) and [deployment](docs/DEPLOYMENT.md#multi-tenant-saas-deployment).
 
 ## Booking price snapshots
 

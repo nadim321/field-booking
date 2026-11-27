@@ -2,7 +2,7 @@
 
 Status: **Phase 0, 1 (partial) and 2 complete** — see §16 for what shipped.
 Target: SaaS where each turf owner gets an isolated database.
-Companion context: [architecture](../ARCHITECTURE.md), [deployment](DEPLOYMENT.md).
+Companion context: [architecture](../ARCHITECTURE.md), [deployment](DEPLOYMENT.md), [tenant onboarding runbook](TENANT_ONBOARDING.md).
 
 ## 1. Why option B
 
@@ -354,7 +354,7 @@ Phases 4–7 are what makes it self-serve SaaS.
 - `backend/tenancy/router.js` + wiring in `app.js` (after health/runtime-config, before routes and audit).
 - `backend/tenancy/bootstrap.js`: database → migrations → settings → owner → media dir → control-plane row.
 - `backend/tenancy/register-default.js`: adopts the existing database as tenant `default` in place.
-- CLI: `tenant:create`, `tenant:migrate` (with `--check`), `tenant:list`, `tenant:register-default`.
+- CLI: `tenant:create`, `tenant:admin`, `tenant:clone-slots`, `tenant:migrate` (with `--check`), `tenant:list`, `tenant:register-default`.
 - Isolation test `tests/integration/tenancy-isolation.test.js` (real MySQL, `RUN_DB_TESTS=1`): separate databases, per-tenant bookings/slots/settings/users, no cross-tenant read, fail-closed outside a context.
 - End-to-end HTTP smoke (manual, not committed): resolver → tenant DB → owner login → admin bookings; unknown host 404; same token on an unprovisioned host 404.
 
