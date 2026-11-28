@@ -14,6 +14,10 @@ async function verifyArchive(archive) {
   const { stdout } = await execFile('unzip', ['-Z1', archive]);
   const entries = stdout.trim().split('\n');
   assert.ok(entries.includes('backend/observability/sentry.js'), 'Missing observability runtime');
+  // database.js and app.js require ./tenancy unconditionally; without it the
+  // packaged server cannot even boot, multi-tenant or not.
+  assert.ok(entries.includes('backend/tenancy/context.js'), 'Missing tenancy runtime');
+  assert.ok(entries.includes('backend/tenancy/registry.js'), 'Missing tenancy registry');
   assert.ok(entries.includes('backend/release.json'), 'Missing release metadata');
   for (const entry of entries) {
     assert.ok(entry.startsWith('backend/') && !entry.split('/').includes('..') && !entry.includes('\\'), 'Unsafe ZIP path');

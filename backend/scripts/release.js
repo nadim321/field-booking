@@ -35,7 +35,7 @@ function removeSourceMaps(dir) {
   const target = path.join(dir, 'backend');
   await fs.mkdir(target);
   try {
-    const include = ['server.js','app.js','database.js','config','controllers','routes','middleware','observability','services','constants','utils','migrations','scripts','package.json','package-lock.json','.env.example'];
+    const include = ['server.js','app.js','database.js','config','controllers','routes','middleware','observability','services','constants','utils','migrations','scripts','tenancy','package.json','package-lock.json','.env.example'];
     for (const item of include) await fs.cp(path.join(root, 'backend', item), path.join(target, item), { recursive: true });
     await fs.writeFile(path.join(target, 'release.json'), JSON.stringify({ release }, null, 2) + '\n', { mode: 0o644 });
     await fs.cp(frontendOutput, path.join(target, 'public'), { recursive: true });
