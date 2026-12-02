@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Kickoff Arena",
+    "slug": "kickoff-arena-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "kickoffarena",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kickoffarena.mobile",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.kickoffarena.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "apiUrl": "https://booking.dreamscraftbd.com/api",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "88fc1b0a-2246-451f-9c68-85df9ab4f108"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#15803d",
+          "defaultChannel": "kickoff-arena"
+        }
+      ]
+    ],
+    "owner": "nadim321"
+  }
+}

@@ -2,6 +2,20 @@ const db = require('../database');
 const bookingService = require('../services/bookings/booking.service');
 const { categoryLabel } = require('../constants/slot-categories');
 const notificationService = require('../services/notifications/notification.service');
+const push = require('../services/notifications/push.service');
+
+function pushNewBooking(bookingId, detail, phone) {
+  void push.notifyStaff({
+    title: 'New turf booking',
+    body: `${detail?.team_name || 'Booking'} · ${detail?.booking_date || ''}`,
+    data: { url: `/staff/booking/${bookingId}` },
+  }).catch(() => undefined);
+  void push.notifyCustomerByPhone(phone, {
+    title: 'Booking confirmed',
+    body: `${detail?.booking_date || ''} · Booking #${bookingId}`,
+    data: { url: `/customer/booking/${bookingId}` },
+  }).catch(() => undefined);
+}
 
 exports.result = (req, res) => {
   if (!db.cancellationReady) return res.status(503).json({ message: 'Booking maintenance in progress' });
@@ -272,6 +286,7 @@ exports.confirm = async (req, res, next) => {
   try {
     const result = await bookingService.confirm(req.body);
     notificationService.notifyBookingCreated({ id: result.booking_id, ...result.details, customer_email: req.body.customer_email });
+    pushNewBooking(result.booking_id, result.details, req.body.customer_phone);
     res.status(201).json(result);
   } catch (error) {
     if (error.status) return res.status(error.status).json({ message: error.message });
@@ -284,6 +299,7 @@ exports.create = async (req, res, next) => {
   try {
     const result = await bookingService.confirm(req.body, { requireHold: false });
     notificationService.notifyBookingCreated({ id: result.booking_id, ...result.details, customer_email: req.body.customer_email });
+    pushNewBooking(result.booking_id, result.details, req.body.customer_phone);
     res.status(201).json(result);
   } catch (error) {
     if (error.status) return res.status(error.status).json({ message: error.message });

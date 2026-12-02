@@ -1,0 +1,38 @@
+{
+  "cli": {
+    "version": ">= 12.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://booking.dreamscraftbd.com",
+        "EXPO_PUBLIC_API_ORIGIN_WEB": "https://booking.dreamscraftbd.com"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://booking.dreamscraftbd.com",
+        "EXPO_PUBLIC_API_ORIGIN_WEB": "https://booking.dreamscraftbd.com"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

@@ -16,4 +16,5 @@ module.exports = app => {
   app.use(require('./slot-blocks.routes'));
   app.use(require('./stats.routes'));
   app.use(require('./payments.routes'));
+  app.use(require('./mobile.routes'));
 };

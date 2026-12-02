@@ -3,6 +3,16 @@ const attempts = require('../services/payments/attempt.service');
 const { confirmPaymentByValId } = require('../services/payments/payment.service');
 const { dbRunAsync } = require('../utils/db-async');
 const { reportError } = require('../middleware/observability');
+const push = require('../services/notifications/push.service');
+
+function pushPaymentVerified(result) {
+  if (!result?.ok || !result.bookingId) return;
+  void push.notifyStaff({
+    title: 'Payment verified',
+    body: `Booking #${result.bookingId}`,
+    data: { url: `/staff/booking/${result.bookingId}` },
+  }).catch(() => undefined);
+}
 
 exports.initiate = async (req, res) => {
   const result = await attempts.initiate(req.body.booking_id, req.get('Idempotency-Key'));
@@ -16,6 +26,7 @@ exports.ipn = async (req, res, next) => {
     if (req.body.val_id) {
       const result = await confirmPaymentByValId(req.body.val_id, 'ipn');
       if (!result.ok) return res.status(400).send('Validation failed');
+      pushPaymentVerified(result);
     } else {
       await attempts.reconcile(req.body.tran_id);
     }
@@ -36,6 +47,7 @@ exports.success = async (req, res) => {
     const valId = req.body.val_id || req.query.val_id;
     if (!valId) return redirect(res, null, 'error');
     const result = await confirmPaymentByValId(valId, 'success_redirect');
+    pushPaymentVerified(result);
     return redirect(res, result.bookingId, result.ok ? 'success' : 'error');
   } catch (error) {
     reportError(error, req);

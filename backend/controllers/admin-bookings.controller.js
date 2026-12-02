@@ -1,6 +1,7 @@
 const db = require('../database');
 const notificationService = require('../services/notifications/notification.service');
 const cancellationService = require('../services/bookings/cancellation.service');
+const push = require('../services/notifications/push.service');
 
 function cancellationError(res, error) {
   if (!error.status || error.status >= 500) return res.fail(error);
@@ -22,6 +23,16 @@ exports.cancel = async (req, res) => {
   try {
     const result = await cancellationService.cancel(req.params.id, req.body.source, req.body.reason, req.user.id);
     if (result.booking) notificationService.notifyBookingCancelled({ ...result.booking, refund_amount: result.refund_amount });
+    void push.notifyStaff({
+      title: 'Booking cancelled',
+      body: `Booking #${req.params.id}`,
+      data: { url: `/staff/booking/${req.params.id}` },
+    }).catch(() => undefined);
+    void push.notifyCustomerByPhone(result.booking?.customer_phone, {
+      title: 'Booking cancelled',
+      body: `Booking #${req.params.id} · refund entitlement recorded`,
+      data: { url: `/customer/booking/${req.params.id}` },
+    }).catch(() => undefined);
     const { booking, ...response } = result;
     res.json(response);
   } catch (error) { cancellationError(res, error); }
