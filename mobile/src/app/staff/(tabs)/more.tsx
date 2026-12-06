@@ -5,11 +5,15 @@ import { useAuth } from '../../../auth/AuthProvider';
 import { isManagerRole } from '../../../auth/session';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { Screen } from '../../../shared/components/Screen';
-import { colors, radius, spacing } from '../../../theme/tokens';
+import type { Palette } from '../../../theme/tokens';
+import { radius, shadow, spacing, typography } from '../../../theme/tokens';
 
+import { useTheme, useThemedStyles } from '../../../theme/ThemeProvider';
 type LinkItem = { label: string; icon: string; route: string; manager?: boolean; owner?: boolean };
 
 export default function StaffMore() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { session } = useAuth();
   const { t } = useI18n();
   const staff = session?.role === 'staff' ? session.staff : null;
@@ -44,9 +48,9 @@ export default function StaffMore() {
   );
 }
 
-const styles = StyleSheet.create({
-  heading: { fontSize: 22, fontWeight: '800', color: colors.text },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: 'hidden' },
+const makeStyles = (colors: Palette) => StyleSheet.create({
+  heading: { fontSize: typography.title, fontWeight: '800', color: colors.text },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: 'hidden', marginTop: spacing.xs, ...shadow.md },
   link: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
   linkText: { flex: 1, fontSize: 16, color: colors.text, fontWeight: '600' },
   pressed: { backgroundColor: colors.primaryLight },

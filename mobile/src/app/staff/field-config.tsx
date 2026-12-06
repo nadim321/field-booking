@@ -11,9 +11,12 @@ import { Button } from '../../shared/components/Button';
 import { Field } from '../../shared/components/Field';
 import { Screen } from '../../shared/components/Screen';
 import { EmptyView, ErrorView, LoadingView } from '../../shared/components/StateViews';
-import { colors, radius, spacing } from '../../theme/tokens';
+import type { Palette } from '../../theme/tokens';
+import { radius, shadow, spacing } from '../../theme/tokens';
 
+import { useThemedStyles } from '../../theme/ThemeProvider';
 export default function FieldConfigScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { session } = useAuth();
   const { t } = useI18n();
   const manager = session?.role === 'staff' && isManagerRole(session.staff.role);
@@ -100,9 +103,9 @@ export default function FieldConfigScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   heading: { fontSize: 22, fontWeight: '800', color: colors.text },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 12 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 12, ...shadow.md},
   error: { color: colors.danger },
   notice: { color: colors.success },
 });

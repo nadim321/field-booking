@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Stack, router } from 'expo-router';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { StyleSheet, Text, View } from 'react-native';
 import { requestOtp, verifyOtp } from '../api/customer';
 import { useAuth } from '../auth/AuthProvider';
@@ -8,9 +9,13 @@ import { ApiError, errorMessage } from '../lib/http';
 import { Button } from '../shared/components/Button';
 import { Field } from '../shared/components/Field';
 import { Screen } from '../shared/components/Screen';
-import { colors, spacing } from '../theme/tokens';
+import type { Palette } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 
+import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
 export default function LoginCustomer() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { t } = useI18n();
   const { signInCustomer } = useAuth();
   const [phone, setPhone] = useState('');
@@ -57,7 +62,13 @@ export default function LoginCustomer() {
   return (
     <Screen>
       <Stack.Screen options={{ title: t('customer'), headerShown: true }} />
-      <Text style={styles.title}>{sent ? t('codeLabel') : t('phoneLabel')}</Text>
+      <View style={styles.hero}>
+        <View style={styles.heroIcon}>
+          <MaterialIcons name="sms" size={28} color={colors.primaryDark} />
+        </View>
+        <Text style={styles.title}>{sent ? t('codeLabel') : t('phoneLabel')}</Text>
+        <Text style={styles.subtitle}>{sent ? t('codeSent') : t('phoneSubtitle')}</Text>
+      </View>
 
       {!sent ? (
         <Field
@@ -81,7 +92,12 @@ export default function LoginCustomer() {
         </>
       )}
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && (
+        <View style={styles.errorBanner}>
+          <MaterialIcons name="error-outline" size={18} color={colors.danger} />
+          <Text style={styles.error}>{error}</Text>
+        </View>
+      )}
 
       <View style={styles.actions}>
         {!sent ? (
@@ -104,11 +120,15 @@ export default function LoginCustomer() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '800', color: colors.text },
+const makeStyles = (colors: Palette) => StyleSheet.create({
+  hero: { alignItems: 'center', gap: 8, paddingVertical: spacing.lg },
+  heroIcon: { width: 56, height: 56, borderRadius: 16, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 22, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  subtitle: { fontSize: 14, color: colors.muted, textAlign: 'center' },
   notice: { color: colors.primaryDark, fontSize: 14 },
   debug: { color: colors.warning, fontSize: 13 },
-  error: { color: colors.danger },
+  errorBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fee2e2', borderRadius: 10, padding: spacing.md },
+  error: { color: colors.danger, flexShrink: 1 },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
   hint: { color: colors.muted, fontSize: 13, marginTop: 'auto' },
 });

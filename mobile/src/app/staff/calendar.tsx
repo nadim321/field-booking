@@ -10,9 +10,11 @@ import { errorMessage } from '../../lib/http';
 import { Button } from '../../shared/components/Button';
 import { Screen } from '../../shared/components/Screen';
 import { EmptyView, ErrorView, LoadingView } from '../../shared/components/StateViews';
-import { colors, radius } from '../../theme/tokens';
+import type { Palette } from '../../theme/tokens';
+import { radius } from '../../theme/tokens';
 
-const STATUS_COLORS: Record<CalendarStatus, string> = {
+import { useTheme, useThemedStyles } from '../../theme/ThemeProvider';
+const statusColors = (colors: Palette): Record<CalendarStatus, string> => ({
   available: colors.success,
   booked: colors.primaryDark,
   pending: colors.warning,
@@ -21,9 +23,10 @@ const STATUS_COLORS: Record<CalendarStatus, string> = {
   blocked: colors.danger,
   inactive: colors.muted,
   past: colors.border,
-};
+});
 
 export default function CalendarScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { session } = useAuth();
   const { t } = useI18n();
   const [anchor, setAnchor] = useState(() => dhakaDate());
@@ -84,6 +87,9 @@ export default function CalendarScreen() {
 }
 
 function CalendarChip({ cell, label, onPress }: { cell: CalendarCell | undefined; label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const STATUS_COLORS = statusColors(colors);
   if (!cell) return <View style={[styles.chip, styles.chipEmpty]}><Text style={styles.chipText}>{label}</Text></View>;
   return (
     <Pressable onPress={onPress} style={[styles.chip, { backgroundColor: STATUS_COLORS[cell.status] || colors.border }]}>
@@ -93,7 +99,7 @@ function CalendarChip({ cell, label, onPress }: { cell: CalendarCell | undefined
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   heading: { fontSize: 22, fontWeight: '800', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   strong: { color: colors.text, fontWeight: '800' },

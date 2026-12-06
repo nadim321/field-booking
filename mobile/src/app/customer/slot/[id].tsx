@@ -12,9 +12,12 @@ import { Button } from '../../../shared/components/Button';
 import { Field } from '../../../shared/components/Field';
 import { Screen } from '../../../shared/components/Screen';
 import { ErrorView, LoadingView } from '../../../shared/components/StateViews';
-import { colors, radius, spacing } from '../../../theme/tokens';
+import type { Palette } from '../../../theme/tokens';
+import { radius, spacing } from '../../../theme/tokens';
 
+import { useThemedStyles } from '../../../theme/ThemeProvider';
 export default function BookSlot() {
+  const styles = useThemedStyles(makeStyles);
   const { id, date } = useLocalSearchParams<{ id: string; date: string }>();
   const { session } = useAuth();
   const { t, language } = useI18n();
@@ -109,6 +112,7 @@ export default function BookSlot() {
 }
 
 function PressableCheckbox({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.checkbox, checked && styles.checkboxOn]} onTouchStart={onToggle}>
       {checked && <Text style={styles.checkMark}>✓</Text>}
@@ -116,7 +120,7 @@ function PressableCheckbox({ checked, onToggle }: { checked: boolean; onToggle: 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   heading: { fontSize: 22, fontWeight: '800', color: colors.text },
   date: { color: colors.muted },
   notice: { color: colors.primaryDark, fontSize: 13 },

@@ -2,9 +2,10 @@ import { Stack } from 'expo-router';
 import { AuthProvider } from '../auth/AuthProvider';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { useNotificationObserver, usePushRegistration } from '../shared/push/notifications';
-import { colors } from '../theme/tokens';
+import { useTheme, ThemeProvider } from '../theme/ThemeProvider';
 
 function AppShell() {
+  const { colors } = useTheme();
   useNotificationObserver();
   usePushRegistration();
   return (
@@ -13,6 +14,10 @@ function AppShell() {
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
         animation: 'slide_from_right',
+        headerStyle: { backgroundColor: colors.surface },
+        headerShadowVisible: false,
+        headerTintColor: colors.primaryDark,
+        headerTitleStyle: { fontWeight: '800', color: colors.text },
       }}
     />
   );
@@ -20,10 +25,12 @@ function AppShell() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <I18nProvider>
-        <AppShell />
-      </I18nProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <I18nProvider>
+          <AppShell />
+        </I18nProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

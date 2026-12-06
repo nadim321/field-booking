@@ -13,11 +13,14 @@ import { Button } from '../../shared/components/Button';
 import { Field } from '../../shared/components/Field';
 import { Screen } from '../../shared/components/Screen';
 import { ErrorView, LoadingView } from '../../shared/components/StateViews';
-import { colors, radius, spacing } from '../../theme/tokens';
+import type { Palette } from '../../theme/tokens';
+import { radius, shadow, spacing } from '../../theme/tokens';
 
+import { useThemedStyles } from '../../theme/ThemeProvider';
 const METHODS = ['cash', 'bkash', 'nagad', 'bank_transfer'] as const;
 
 export default function CollectionHistoryScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = Number(id);
   const { session } = useAuth();
@@ -154,9 +157,9 @@ export default function CollectionHistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   heading: { fontSize: 20, fontWeight: '800', color: colors.text },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 6 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 6, ...shadow.md},
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { color: colors.muted },
   value: { color: colors.text, fontWeight: '700' },

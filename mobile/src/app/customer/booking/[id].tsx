@@ -12,11 +12,14 @@ import { Field } from '../../../shared/components/Field';
 import { Screen } from '../../../shared/components/Screen';
 import { ErrorView, LoadingView } from '../../../shared/components/StateViews';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
-import { colors, radius, spacing } from '../../../theme/tokens';
+import type { Palette } from '../../../theme/tokens';
+import { radius, shadow, spacing } from '../../../theme/tokens';
 
+import { useThemedStyles } from '../../../theme/ThemeProvider';
 const MAX_POLLS = 8;
 
 export default function BookingResultScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const { t } = useI18n();
@@ -127,6 +130,7 @@ export default function BookingResultScreen() {
 }
 
 function Row({ label, value }: { label: string; value: string }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -135,9 +139,9 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   heading: { fontSize: 20, fontWeight: '800', color: colors.text },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 8 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 8, ...shadow.md},
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   strong: { fontSize: 17, fontWeight: '700', color: colors.text },
   meta: { color: colors.muted },

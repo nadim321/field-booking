@@ -10,9 +10,12 @@ import { errorMessage } from '../../lib/http';
 import { Screen } from '../../shared/components/Screen';
 import { EmptyView, ErrorView, LoadingView } from '../../shared/components/StateViews';
 import { StatusBadge } from '../../shared/components/StatusBadge';
-import { colors, radius, spacing } from '../../theme/tokens';
+import type { Palette } from '../../theme/tokens';
+import { radius, shadow, spacing } from '../../theme/tokens';
 
+import { useThemedStyles } from '../../theme/ThemeProvider';
 export default function StaffDashboardScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { session } = useAuth();
   const { t } = useI18n();
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -95,6 +98,7 @@ export default function StaffDashboardScreen() {
 }
 
 function StatChip({ label, value }: { label: string; value?: number }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value ?? 0}</Text>
@@ -104,6 +108,7 @@ function StatChip({ label, value }: { label: string; value?: number }) {
 }
 
 function Info({ label, value }: { label: string; value: string }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.row}>
       <Text style={styles.meta}>{label}</Text>
@@ -112,9 +117,9 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   heading: { fontSize: 22, fontWeight: '800', color: colors.text },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 8 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 8, ...shadow.md},
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   section: { fontSize: 17, fontWeight: '800', color: colors.text },
   strong: { color: colors.text, fontWeight: '800' },

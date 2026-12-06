@@ -12,11 +12,14 @@ import { Button } from '../../../shared/components/Button';
 import { Field } from '../../../shared/components/Field';
 import { Screen } from '../../../shared/components/Screen';
 import { EmptyView, ErrorView, LoadingView } from '../../../shared/components/StateViews';
-import { colors, radius, spacing } from '../../../theme/tokens';
+import type { Palette } from '../../../theme/tokens';
+import { radius, shadow, spacing, typography } from '../../../theme/tokens';
 
+import { useThemedStyles } from '../../../theme/ThemeProvider';
 type RequestItem = CancellationRequest & { id: number; booking_id: number; status: string };
 
 export default function StaffOperations() {
+  const styles = useThemedStyles(makeStyles);
   const { session } = useAuth();
   const { t } = useI18n();
   const [summary, setSummary] = useState<DailySummary | null>(null);
@@ -127,9 +130,9 @@ export default function StaffOperations() {
   );
 }
 
-const styles = StyleSheet.create({
-  heading: { fontSize: 22, fontWeight: '800', color: colors.text },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 8, maxHeight: 340 },
+const makeStyles = (colors: Palette) => StyleSheet.create({
+  heading: { fontSize: typography.title, fontWeight: '800', color: colors.text },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, maxHeight: 340, ...shadow.md },
   cardTitle: { fontWeight: '700', color: colors.text },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingVertical: 2 },
   label: { color: colors.muted, flexShrink: 1 },

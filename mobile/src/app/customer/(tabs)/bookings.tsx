@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, router } from 'expo-router';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getMyBookings } from '../../../api/customer';
 import type { CustomerBookingsResponse } from '../../../api/types';
@@ -10,9 +11,13 @@ import { errorMessage } from '../../../lib/http';
 import { Screen } from '../../../shared/components/Screen';
 import { EmptyView, ErrorView, LoadingView } from '../../../shared/components/StateViews';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
-import { colors, radius, spacing } from '../../../theme/tokens';
+import type { Palette } from '../../../theme/tokens';
+import { radius, shadow, spacing, typography } from '../../../theme/tokens';
 
+import { useTheme, useThemedStyles } from '../../../theme/ThemeProvider';
 export default function MyBookings() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { session } = useAuth();
   const { t } = useI18n();
   const [items, setItems] = useState<CustomerBookingsResponse | null>(null);
@@ -36,7 +41,15 @@ export default function MyBookings() {
 
   return (
     <Screen>
-      <Text style={styles.heading}>{t('myBookings')}</Text>
+      <View style={styles.headingRow}>
+        <View>
+          <Text style={styles.heading}>{t('myBookings')}</Text>
+          <Text style={styles.headingSub}>{t('myBookingsSub')}</Text>
+        </View>
+        <View style={styles.headingIcon}>
+          <MaterialIcons name="receipt-long" size={22} color={colors.primaryDark} />
+        </View>
+      </View>
       {loading && <LoadingView />}
       {!loading && error && <ErrorView message={error} onRetry={() => void load()} />}
       {!loading && !error && items?.bookings.length === 0 && items?.recurring_bookings.length === 0 && (
@@ -75,11 +88,22 @@ export default function MyBookings() {
   );
 }
 
-const styles = StyleSheet.create({
-  heading: { fontSize: 22, fontWeight: '800', color: colors.text },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 6 },
+const makeStyles = (colors: Palette) => StyleSheet.create({
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heading: { fontSize: typography.title, fontWeight: '800', color: colors.text },
+  headingSub: { fontSize: typography.body, color: colors.muted, marginTop: 2 },
+  headingIcon: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  card: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    gap: spacing.sm,
+    ...shadow.md,
+  },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 17, fontWeight: '700', color: colors.text },
-  meta: { color: colors.muted },
-  amount: { fontWeight: '700', color: colors.primaryDark },
+  title: { fontSize: typography.bodyLarge, fontWeight: '800', color: colors.text },
+  meta: { fontSize: typography.body, color: colors.muted },
+  amount: { fontWeight: '800', color: colors.primaryDark },
 });

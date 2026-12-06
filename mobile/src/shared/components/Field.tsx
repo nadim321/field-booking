@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
-import { colors, radius, spacing } from '../../theme/tokens';
+import type { Palette } from '../../theme/tokens';
+import { radius, spacing, typography } from '../../theme/tokens';
 
+import { useTheme, useThemedStyles } from '../../theme/ThemeProvider';
 type Props = {
   label: string;
   value: string;
@@ -15,13 +18,18 @@ type Props = {
 };
 
 export function Field({ label, value, onChangeText, placeholder, secureTextEntry, keyboardType, multiline, editable = true, autoCorrect }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.group}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        style={[styles.input, multiline && styles.multiline]}
+        style={[styles.input, focused && styles.inputFocused, multiline && styles.multiline]}
         value={value}
         onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         secureTextEntry={secureTextEntry}
@@ -34,18 +42,19 @@ export function Field({ label, value, onChangeText, placeholder, secureTextEntry
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   group: { gap: 6 },
-  label: { fontSize: 14, fontWeight: '600', color: colors.text },
+  label: { fontSize: typography.body, fontWeight: '700', color: colors.text },
   input: {
-    minHeight: 48,
-    borderWidth: 1,
+    minHeight: 50,
+    borderWidth: 1.5,
     borderColor: colors.border,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
     color: colors.text,
-    fontSize: 16,
+    fontSize: typography.bodyLarge,
   },
+  inputFocused: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   multiline: { minHeight: 88, textAlignVertical: 'top', paddingTop: spacing.sm },
 });

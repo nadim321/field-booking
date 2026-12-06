@@ -9,9 +9,11 @@ import { errorMessage } from '../../lib/http';
 import { Button } from '../../shared/components/Button';
 import { Field } from '../../shared/components/Field';
 import { Screen } from '../../shared/components/Screen';
-import { colors } from '../../theme/tokens';
+import type { Palette } from '../../theme/tokens';
 
+import { useThemedStyles } from '../../theme/ThemeProvider';
 export default function SeasonBooking() {
+  const styles = useThemedStyles(makeStyles);
   const { session } = useAuth();
   const { t } = useI18n();
   const [slotId, setSlotId] = useState('');
@@ -68,7 +70,7 @@ export default function SeasonBooking() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   heading: { fontSize: 22, fontWeight: '800', color: colors.text },
   notice: { color: colors.muted },
   error: { color: colors.danger },

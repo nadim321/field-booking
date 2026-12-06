@@ -13,11 +13,14 @@ import { Field } from '../../../shared/components/Field';
 import { Screen } from '../../../shared/components/Screen';
 import { ErrorView, LoadingView } from '../../../shared/components/StateViews';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
-import { colors, radius, spacing } from '../../../theme/tokens';
+import type { Palette } from '../../../theme/tokens';
+import { radius, shadow, spacing } from '../../../theme/tokens';
 
+import { useThemedStyles } from '../../../theme/ThemeProvider';
 const METHODS = ['cash', 'bkash', 'nagad', 'bank_transfer'] as const;
 
 export default function StaffBookingDetail() {
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const { t } = useI18n();
@@ -141,9 +144,9 @@ export default function StaffBookingDetail() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   heading: { fontSize: 22, fontWeight: '800', color: colors.text },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 8 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 8, ...shadow.md},
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   strong: { fontSize: 17, fontWeight: '700', color: colors.text },
   meta: { color: colors.muted },

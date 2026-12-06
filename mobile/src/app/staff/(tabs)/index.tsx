@@ -12,9 +12,12 @@ import { Field } from '../../../shared/components/Field';
 import { Screen } from '../../../shared/components/Screen';
 import { EmptyView, ErrorView, LoadingView } from '../../../shared/components/StateViews';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
-import { colors, radius, spacing } from '../../../theme/tokens';
+import type { Palette } from '../../../theme/tokens';
+import { radius, shadow, spacing, typography } from '../../../theme/tokens';
 
+import { useThemedStyles } from '../../../theme/ThemeProvider';
 export default function StaffSearch() {
+  const styles = useThemedStyles(makeStyles);
   const { session } = useAuth();
   const { t } = useI18n();
   const [query, setQuery] = useState('');
@@ -73,12 +76,12 @@ export default function StaffSearch() {
   );
 }
 
-const styles = StyleSheet.create({
-  heading: { fontSize: 22, fontWeight: '800', color: colors.text },
+const makeStyles = (colors: Palette) => StyleSheet.create({
+  heading: { fontSize: typography.title, fontWeight: '800', color: colors.text },
   total: { color: colors.muted },
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: 6 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, ...shadow.md },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   meta: { color: colors.muted },
-  amount: { fontWeight: '700', color: colors.primaryDark },
+  amount: { fontWeight: '800', color: colors.primaryDark },
 });

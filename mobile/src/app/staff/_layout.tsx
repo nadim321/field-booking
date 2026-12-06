@@ -1,9 +1,10 @@
 import { Redirect, Stack } from 'expo-router';
 import { useAuth } from '../../auth/AuthProvider';
 import { LoadingView } from '../../shared/components/StateViews';
-import { colors } from '../../theme/tokens';
+import { useTheme } from '../../theme/ThemeProvider';
 
 export default function StaffLayout() {
+  const { colors } = useTheme();
   const { session, ready } = useAuth();
   if (!ready) return <LoadingView />;
   if (session?.role !== 'staff') return <Redirect href="/welcome" />;
