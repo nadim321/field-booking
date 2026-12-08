@@ -17,15 +17,30 @@ export function defaultApiOrigin(): string {
   return Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000';
 }
 
-/** Validate a host before it is allowed to become the app's API origin. */
+/** The origin bundled at build time is implicitly trusted (http allowed there). */
+function trustedHostname(): string | null {
+  try {
+    return new URL(defaultApiOrigin()).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Validate a host before it is allowed to become the app's API origin.
+ * HTTPS is preferred everywhere; plain http stays available for local dev and
+ * for the operator's own bundled origin (some shared hosts still lack SSL).
+ */
 export function normalizeHost(value: string): string | null {
   try {
     const url = new URL(value.trim());
     if (!['http:', 'https:'].includes(url.protocol)) return null;
     if (url.username || url.password || url.search || url.hash) return null;
     if (url.pathname.replace(/\/+$/, '')) return null;
-    const isLocal = LOCAL_HOST.test(url.hostname);
-    if (!isLocal && url.protocol !== 'https:' && process.env.NODE_ENV === 'production') return null;
+    const hostname = url.hostname.toLowerCase();
+    const isLocal = LOCAL_HOST.test(hostname);
+    const isTrusted = hostname === trustedHostname();
+    if (!isLocal && !isTrusted && url.protocol !== 'https:' && process.env.NODE_ENV === 'production') return null;
     return `${url.protocol}//${url.host}`.replace(/\/+$/, '');
   } catch {
     return null;

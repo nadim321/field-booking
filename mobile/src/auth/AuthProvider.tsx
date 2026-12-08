@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { OtpVerifyResult, Session, StaffLoginResult } from '../api/types';
-import { ApiError } from '../lib/http';
+import { ApiError, setUnauthorizedHandler } from '../lib/http';
 import { getSelectedHost } from '../lib/tenant';
 import { clearSession, loadSession, roleFromToken, saveSession } from './session';
 
@@ -30,6 +30,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
+  }, []);
+
+  // Any authenticated request coming back 401 invalidates the stored session.
+  // This centralises logout instead of relying on each screen to notice.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      void clearSession().then(() => setSession(null));
+    });
+    return () => setUnauthorizedHandler(null);
   }, []);
 
   const signInCustomer = useCallback(async (result: OtpVerifyResult) => {

@@ -1,5 +1,15 @@
 import { getApiBaseUrl } from './config';
 
+/** Requests slower than this are aborted so the UI never hangs forever. */
+export const REQUEST_TIMEOUT_MS = 20_000;
+
+let unauthorizedHandler: (() => void) | null = null;
+
+/** Registered by AuthProvider: a 401 means the stored session is no longer valid. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
@@ -38,18 +48,30 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
 
+  // Caller-supplied signals (e.g. OTP polling) keep full control; otherwise
+  // impose a default deadline so a dead server cannot leave a spinner forever.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(url, {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: options.signal,
+      signal: options.signal ?? controller.signal,
     });
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') throw error;
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new ApiError('Request timed out. Check your connection and try again.', 0);
+    }
     throw new ApiError('Network error. Check your connection and try again.', 0);
+  } finally {
+    clearTimeout(timeout);
   }
+
+  // Bad credentials are not a session expiry — never sign out on a login 401.
+  const isCredentialCheck = /\/auth\/|\/login|otp/i.test(path);
+  if (response.status === 401 && !isCredentialCheck) unauthorizedHandler?.();
 
   const text = await response.text();
   let data: Record<string, unknown> | null = null;
