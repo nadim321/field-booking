@@ -1,8 +1,11 @@
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { listTurfs, type Turf } from '../api/directory';
 import { useI18n } from '../i18n/I18nProvider';
+import { getSelectedHost } from '../lib/tenant';
 import { Button } from '../shared/components/Button';
 import { Screen } from '../shared/components/Screen';
 import type { Palette } from '../theme/tokens';
@@ -13,6 +16,24 @@ export default function Welcome() {
   const styles = useThemedStyles(makeStyles);
   const { colors, gradients } = useTheme();
   const { t, language, setLanguage } = useI18n();
+  const [currentTurf, setCurrentTurf] = useState<Turf | null>(null);
+  const [selectedHost, setSelectedHost] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all([listTurfs(), getSelectedHost()])
+      .then(([turfs, host]) => {
+        if (!active) return;
+        setSelectedHost(host);
+        setCurrentTurf(turfs.find(turf => turf.host === host) ?? null);
+      })
+      .catch(async () => {
+        if (!active) return;
+        setSelectedHost(await getSelectedHost());
+      });
+    return () => { active = false; };
+  }, []);
+
   return (
     <Screen padded={false}>
       <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
@@ -46,6 +67,22 @@ export default function Welcome() {
           </View>
           <Button title={t('staffBtn')} variant="secondary" onPress={() => router.push('/login-staff')} />
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/turf-picker')}
+          style={({ pressed }) => [styles.turfRow, pressed && styles.pressed]}
+        >
+          <MaterialIcons name="place" size={18} color={colors.primaryDark} />
+          <View style={styles.turfCopy}>
+            <Text style={styles.turfLabel}>{t('currentTurf')}</Text>
+            <Text style={styles.turfValue}>
+              {currentTurf?.name ?? selectedHost.replace(/^https?:\/\//, '')}
+            </Text>
+          </View>
+          <Text style={styles.turfChange}>{t('changeTurf')}</Text>
+          <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+        </Pressable>
 
         <View style={styles.languageRow}>
           <MaterialIcons name="language" size={18} color={colors.muted} />
@@ -99,6 +136,16 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   cardCopy: { gap: 2 },
   cardTitle: { fontSize: typography.subtitle, fontWeight: '800', color: colors.text },
   cardText: { color: colors.muted, fontSize: typography.body },
+  turfRow: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+    borderRadius: radius.lg, padding: spacing.md, ...shadow.md,
+  },
+  turfCopy: { flex: 1, gap: 2 },
+  turfLabel: { color: colors.muted, fontSize: 12 },
+  turfValue: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  turfChange: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
+  pressed: { opacity: 0.8 },
   languageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4 },
   languageLabel: { color: colors.muted, fontWeight: '600' },
 });

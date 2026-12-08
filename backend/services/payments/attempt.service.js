@@ -18,7 +18,12 @@ async function readAttempt(id) {
   return dbGetAsync('SELECT *, TIMESTAMPDIFF(SECOND, started_at, UTC_TIMESTAMP()) AS age_seconds FROM payment_transactions WHERE id = ?', [id]);
 }
 
-async function initiate(bookingId, key) {
+async function initiate(bookingId, key, baseUrl = paymentPublicBaseUrl) {
+  // In multi-tenant mode the caller passes the tenant's own host so gateway
+  // returns land back in the same tenant's database. Single-tenant callers
+  // keep the configured global base URL.
+  const origin = String(baseUrl || paymentPublicBaseUrl).trim().replace(/\/+$/, '');
+  if (!/^https?:\/\/[^\s/]+$/i.test(origin)) throw failure('A valid payment base URL is required', 500);
   if (!Number.isSafeInteger(Number(bookingId)) || Number(bookingId) <= 0) throw failure('A valid booking ID is required', 400);
   if (key !== undefined && (typeof key !== 'string' || !/^[A-Za-z0-9_-]{8,128}$/.test(key))) throw failure('Invalid Idempotency-Key', 400);
   const reserved = await transaction(async connection => {
@@ -52,7 +57,7 @@ async function initiate(bookingId, key) {
       tran_id: tranId, amount, booking_id: booking.id,
       customer_name: booking.customer_name, customer_phone: booking.customer_phone, customer_email: booking.customer_email,
       product_name: `Turf booking ${booking.id}`,
-      ...Object.fromEntries(['success', 'fail', 'cancel', 'ipn'].map(name => [`${name}_url`, `${paymentPublicBaseUrl}/api/payments/${name}`]))
+      ...Object.fromEntries(['success', 'fail', 'cancel', 'ipn'].map(name => [`${name}_url`, `${origin}/api/payments/${name}`]))
     });
     if (gateway?.status === 'FAILED') {
       await dbRunAsync("UPDATE payment_transactions SET status = 'failed', terminal_verified = TRUE, initialization_state = 'terminal' WHERE id = ? AND status <> 'valid'", [reserved.id]);

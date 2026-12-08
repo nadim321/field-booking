@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
-import { API_BASE_URL } from '../../../lib/config';
+import { getApiBaseUrl } from '../../../lib/config';
 import type { Palette } from '../../../theme/tokens';
 import { spacing } from '../../../theme/tokens';
 
@@ -16,10 +16,15 @@ export default function PaymentScreen() {
   const { id, url } = useLocalSearchParams<{ id: string; url: string }>();
   const handled = useRef(false);
   const [loading, setLoading] = useState(true);
+  const [apiBase, setApiBase] = useState('');
+
+  useEffect(() => {
+    void getApiBaseUrl().then(setApiBase);
+  }, []);
 
   function shouldLoad(navigation: WebViewNavigation): boolean {
     if (handled.current) return false;
-    if (RETURN_PATTERN.test(navigation.url) || WEBSITE_RETURN_PATTERN.test(navigation.url) || navigation.url.includes(`${API_BASE_URL}/bookings/`)) {
+    if (RETURN_PATTERN.test(navigation.url) || WEBSITE_RETURN_PATTERN.test(navigation.url) || (apiBase && navigation.url.includes(`${apiBase}/bookings/`))) {
       handled.current = true;
       router.replace(`/customer/booking/${id}` as never);
       return false;

@@ -5,6 +5,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const db = require('./database');
 const { requestLog, errorHandler } = require('./middleware/observability');
+const asyncHandler = require('./middleware/async-handler');
 const config = require('./config/env');
 const sentry = require('./observability/sentry');
 const { serializeRuntimeConfig } = require('./config/runtime-config');
@@ -25,6 +26,13 @@ function createApp({ publicPath = path.join(__dirname, 'public'), frontendUrl = 
     res.set({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
     res.send(serializeRuntimeConfig({ sentryDsn: config.sentryFrontendDsn, release: config.release, environment: config.sentryEnvironment }));
   });
+  // The turf picker runs before a tenant is known, so this route must be
+  // registered above the tenant middleware. It reads only the control plane.
+  app.get('/api/directory/turfs', asyncHandler(async (req, res) => {
+    res.set('Cache-Control', 'no-store').json(
+      await require('./services/turf-directory').listForRequest(req)
+    );
+  }));
   app.get('/health/live', (req, res) => res.json({ status: 'ok' }));
   app.get('/health/ready', async (req, res, next) => {
     try {

@@ -1,22 +1,21 @@
-import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import { defaultApiOrigin, getSelectedHost } from './tenant';
 
 /**
- * Backend origin comes from EXPO_PUBLIC_API_ORIGIN (set in .env / EAS).
- * Defaults target a backend running on the development machine.
+ * API origin for normal requests: the turf the customer selected in the app.
+ * Falls back to EXPO_PUBLIC_API_ORIGIN (single-turf installs / first launch).
  */
-function resolveOrigin(): string {
-  // The Android emulator address (10.0.2.2) is unreachable from a desktop
-  // browser, so web uses its own env var / localhost default.
-  const configured = Platform.OS === 'web'
-    ? process.env.EXPO_PUBLIC_API_ORIGIN_WEB?.trim()
-    : process.env.EXPO_PUBLIC_API_ORIGIN?.trim();
-  if (configured) return configured.replace(/\/+$/, '');
-  if (Platform.OS === 'android') return 'http://10.0.2.2:5000';
-  return 'http://localhost:5000';
+export async function getApiBaseUrl(): Promise<string> {
+  return `${await getSelectedHost()}/api`;
 }
 
-export const API_BASE_URL = `${resolveOrigin()}/api`;
+/**
+ * The directory lives on the central host and is host-agnostic on the server.
+ * It deliberately does not follow the selected tenant host.
+ */
+export function getDirectoryApiBaseUrl(): string {
+  return `${defaultApiOrigin()}/api`;
+}
 
 export const APP_NAME = 'Kickoff Arena';
 

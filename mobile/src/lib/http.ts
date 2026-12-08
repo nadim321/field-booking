@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './config';
+import { getApiBaseUrl } from './config';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -18,6 +18,8 @@ export type RequestOptions = {
   token?: string | null;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** Override the origin (used by the public turf directory on the central host). */
+  baseUrl?: string;
 };
 
 function requestId(): string {
@@ -26,7 +28,8 @@ function requestId(): string {
 
 /** Fetch wrapper shared by every mobile API module. */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+  const base = options.baseUrl ?? (await getApiBaseUrl());
+  const url = `${base}${path.startsWith('/') ? path : `/${path}`}`;
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'X-Request-ID': requestId(),

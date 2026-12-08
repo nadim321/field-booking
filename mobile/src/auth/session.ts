@@ -1,4 +1,5 @@
 import { storage } from '../lib/storage';
+import { getSelectedHost } from '../lib/tenant';
 import type { Session, StaffRole } from '../api/types';
 
 const SESSION_KEY = 'kickoff.session.v1';
@@ -9,6 +10,13 @@ export async function loadSession(): Promise<Session | null> {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Session;
     if (!parsed?.token || !parsed?.role) return null;
+    // A token is bound to the turf that issued it. Never reuse it if the app
+    // has since switched to a different host (or an older build stored no host).
+    const host = await getSelectedHost();
+    if (!parsed.tenantHost || parsed.tenantHost !== host) {
+      await clearSession();
+      return null;
+    }
     return parsed;
   } catch {
     return null;

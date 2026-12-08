@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import type { OtpVerifyResult, Session, StaffLoginResult } from '../api/types';
 import { ApiError } from '../lib/http';
+import { getSelectedHost } from '../lib/tenant';
 import { clearSession, loadSession, roleFromToken, saveSession } from './session';
 
 type AuthContextValue = {
@@ -32,7 +33,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signInCustomer = useCallback(async (result: OtpVerifyResult) => {
-    const next: Session = { role: 'customer', token: result.token, customer: result.customer };
+    const next: Session = {
+      role: 'customer', token: result.token, tenantHost: await getSelectedHost(), customer: result.customer,
+    };
     await saveSession(next);
     setSession(next);
   }, []);
@@ -41,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const next: Session = {
       role: 'staff',
       token: result.token,
+      tenantHost: await getSelectedHost(),
       staff: { ...result.admin, role: roleFromToken(result.token) },
     };
     await saveSession(next);

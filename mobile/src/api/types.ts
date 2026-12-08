@@ -2,8 +2,8 @@ export type Role = 'customer' | 'staff';
 export type StaffRole = 'admin' | 'owner' | 'manager' | 'staff' | 'demo_admin';
 
 export type Session =
-  | { role: 'customer'; token: string; customer: { id: number; phone: string } }
-  | { role: 'staff'; token: string; staff: { id: number; username: string; role: StaffRole } };
+  | { role: 'customer'; token: string; tenantHost?: string; customer: { id: number; phone: string } }
+  | { role: 'staff'; token: string; tenantHost?: string; staff: { id: number; username: string; role: StaffRole } };
 
 export type SlotStatus = 'available' | 'held' | 'booked' | 'blocked' | 'season_reserved' | 'pending' | 'approved';
 

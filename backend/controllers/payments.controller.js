@@ -15,7 +15,9 @@ function pushPaymentVerified(result) {
 }
 
 exports.initiate = async (req, res) => {
-  const result = await attempts.initiate(req.body.booking_id, req.get('Idempotency-Key'));
+  // Gateway callbacks must hit the same tenant host that started the payment.
+  const baseUrl = `${req.protocol}://${req.get('host')}`;
+  const result = await attempts.initiate(req.body.booking_id, req.get('Idempotency-Key'), baseUrl);
   if (result.state === 'initializing') res.set('Retry-After', '3');
   res.status(result.state === 'initializing' ? 202 : 200).json(result);
 };
@@ -35,8 +37,11 @@ exports.ipn = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-function redirect(res, bookingId, outcome) {
-  const url = new URL(process.env.FRONTEND_URL || 'http://localhost:4200');
+function redirect(req, res, bookingId, outcome) {
+  // Follow the tenant host that handled the callback instead of a global
+  // FRONTEND_URL, otherwise a payment started on one turf redirects to another.
+  const base = `${req.protocol}://${req.get('host')}`;
+  const url = new URL(base);
   url.searchParams.set('payment', outcome);
   if (bookingId) url.searchParams.set('booking_id', String(bookingId));
   return res.redirect(url.toString());
@@ -45,13 +50,13 @@ function redirect(res, bookingId, outcome) {
 exports.success = async (req, res) => {
   try {
     const valId = req.body.val_id || req.query.val_id;
-    if (!valId) return redirect(res, null, 'error');
+    if (!valId) return redirect(req, res, null, 'error');
     const result = await confirmPaymentByValId(valId, 'success_redirect');
     pushPaymentVerified(result);
-    return redirect(res, result.bookingId, result.ok ? 'success' : 'error');
+    return redirect(req, res, result.bookingId, result.ok ? 'success' : 'error');
   } catch (error) {
     reportError(error, req);
-    return redirect(res, null, 'error');
+    return redirect(req, res, null, 'error');
   }
 };
 
@@ -59,10 +64,10 @@ async function terminalRedirect(req, res) {
   try {
     // Callback claims alone never change payment state or trigger failure notifications.
     const verified = await attempts.reconcile(req.body.tran_id || req.query.tran_id);
-    return redirect(res, verified?.booking_id, 'check');
+    return redirect(req, res, verified?.booking_id, 'check');
   } catch (error) {
     reportError(error, req);
-    return redirect(res, null, 'error');
+    return redirect(req, res, null, 'error');
   }
 }
 exports.fail = terminalRedirect;

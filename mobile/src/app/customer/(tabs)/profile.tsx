@@ -45,6 +45,21 @@ export default function CustomerProfile() {
         </View>
       </View>
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/turf-picker')}
+        style={({ pressed }) => [styles.card, styles.turfRow, pressed && styles.pressed]}
+      >
+        <View style={[styles.themeIcon, { backgroundColor: colors.primaryLight }]}>
+          <MaterialIcons name="place" size={20} color={colors.primaryDark} />
+        </View>
+        <View style={styles.themeCopy}>
+          <Text style={styles.label}>{t('currentTurf')}</Text>
+          <Text style={styles.value}>{t('changeTurf')}</Text>
+        </View>
+        <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
+      </Pressable>
+
       <View style={styles.card}>
         <Text style={styles.label}>{t('language')}</Text>
         <View style={styles.row}>
@@ -84,6 +99,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   label: { color: colors.muted, fontSize: 13 },
   value: { color: colors.text, fontWeight: '700', fontSize: 16 },
   themeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  turfRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   themeIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   themeCopy: { flex: 1 },
   themeToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1.5 },

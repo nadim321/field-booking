@@ -112,7 +112,7 @@ export default function BookingResultScreen() {
       <Button
         title={t('downloadPdf')}
         variant="secondary"
-        onPress={() => void Linking.openURL(bookingPdfUrl(result.booking_id))}
+        onPress={() => void bookingPdfUrl(result.booking_id).then(url => Linking.openURL(url))}
       />
 
       {!showCancel && result.status !== 'cancelled' && (

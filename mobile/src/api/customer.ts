@@ -1,5 +1,5 @@
 import { apiRequest } from '../lib/http';
-import { API_BASE_URL } from '../lib/config';
+import { getApiBaseUrl } from '../lib/config';
 import type {
   AvailableResponse,
   BookingResult,
@@ -58,8 +58,8 @@ export function getBookingResult(id: number | string) {
   return apiRequest<BookingResult>(`/bookings/${id}/result`);
 }
 
-export function bookingPdfUrl(id: number | string) {
-  return `${API_BASE_URL}/bookings/${id}/pdf`;
+export async function bookingPdfUrl(id: number | string) {
+  return `${await getApiBaseUrl()}/bookings/${id}/pdf`;
 }
 
 export function getMyBookings(token: string) {
