@@ -27,9 +27,9 @@ export default function FieldConfigScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'staff' || !manager) { setLoading(false); return; }
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       const settings = await getAdminSettings(session.token);
@@ -78,7 +78,7 @@ export default function FieldConfigScreen() {
   if (!manager) return <Screen><EmptyView message={t('managerOnly')} /></Screen>;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <Text style={styles.heading}>{t('fieldConfiguration')}</Text>
       {loading && <LoadingView />}
       {!loading && error && !data && <ErrorView message={error} onRetry={() => void load()} />}

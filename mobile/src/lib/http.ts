@@ -71,7 +71,6 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   // Bad credentials are not a session expiry — never sign out on a login 401.
   const isCredentialCheck = /\/auth\/|\/login|otp/i.test(path);
-  if (response.status === 401 && !isCredentialCheck) unauthorizedHandler?.();
 
   const text = await response.text();
   let data: Record<string, unknown> | null = null;
@@ -82,6 +81,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       // Non-JSON response (maintenance page / proxy error).
     }
   }
+
+  // 401 = expired/invalid token. 403 with this code = a token from another
+  // tenant (the user switched turf); both make the stored session unusable.
+  const sessionInvalid = response.status === 401 ||
+    (response.status === 403 && data?.code === 'TENANT_TOKEN_MISMATCH');
+  if (sessionInvalid && !isCredentialCheck) unauthorizedHandler?.();
 
   if (!response.ok) {
     const message = typeof data?.message === 'string' ? data.message : `Request failed (${response.status})`;

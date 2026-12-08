@@ -27,9 +27,9 @@ export default function StaffSearch() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'staff') return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       const result = await getBookings(session.token, { q: applied || undefined, page_size: 50 });
@@ -45,7 +45,7 @@ export default function StaffSearch() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <Text style={styles.heading}>{t('staffTitle')}</Text>
       <Field label={t('search')} value={query} onChangeText={setQuery} placeholder={t('searchPlaceholder')} />
       <Button title={t('search')} onPress={() => setApplied(query.trim())} loading={loading} />

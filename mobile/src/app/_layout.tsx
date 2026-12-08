@@ -1,13 +1,16 @@
 import { Stack } from 'expo-router';
 import { AuthProvider } from '../auth/AuthProvider';
 import { I18nProvider } from '../i18n/I18nProvider';
-import { useNotificationObserver, usePushRegistration } from '../shared/push/notifications';
+import { useAppVersionCheck } from '../hooks/useAppVersionCheck';
+import { useNotificationChannel, useNotificationObserver, usePushRegistration } from '../shared/push/notifications';
 import { useTheme, ThemeProvider } from '../theme/ThemeProvider';
 
 function AppShell() {
   const { colors } = useTheme();
+  useNotificationChannel();
   useNotificationObserver();
   usePushRegistration();
+  useAppVersionCheck();
   return (
     <Stack
       screenOptions={{

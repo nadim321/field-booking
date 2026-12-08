@@ -189,6 +189,11 @@ export const translations = {
     category: 'Category',
     thisMonth: 'This month',
     refresh: 'Refresh',
+    updateTitle: 'Update available',
+    updateMessage: 'You are using v{current}. v{required} is available with the latest features. Please update.',
+    updateNow: 'Update now',
+    later: 'Later',
+    ok: 'OK',
   },
   bn: {
     appName: 'কিকঅফ আরেনা',
@@ -378,6 +383,11 @@ export const translations = {
     category: 'শ্রেণি',
     thisMonth: 'এই মাস',
     refresh: 'রিফ্রেশ',
+    updateTitle: 'আপডেট পাওয়া গেছে',
+    updateMessage: 'আপনি v{current} ব্যবহার করছেন। নতুন ফিচারসহ v{required} পাওয়া যাচ্ছে। আপডেট করুন।',
+    updateNow: 'এখন আপডেট',
+    later: 'পরে',
+    ok: 'ঠিক আছে',
   },
 } as const;
 

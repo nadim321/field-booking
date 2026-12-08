@@ -85,7 +85,7 @@ export default function CollectionHistoryScreen() {
   if (!data) return null;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load()}>
       <Text style={styles.heading}>Booking #{bookingId} · {t('collections')}</Text>
       <View style={styles.card}>
         <View style={styles.row}><Text style={styles.label}>{t('status')}</Text><Text style={styles.value}>{data.status}</Text></View>

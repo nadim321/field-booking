@@ -46,9 +46,9 @@ export default function SlotSetupScreen() {
   const [isActive, setIsActive] = useState(true);
   const [category, setCategory] = useState<string>('');
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'staff' || !manager) { setLoading(false); return; }
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try { setItems(await getAdminSlots(session.token)); }
     catch (err) { setError(errorMessage(err)); }
@@ -100,7 +100,7 @@ export default function SlotSetupScreen() {
   if (!manager) return <Screen><EmptyView message={t('managerOnly')} /></Screen>;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <Text style={styles.heading}>{t('slotSetup')}</Text>
       {!!notice && <Text style={styles.notice}>{notice}</Text>}
       {!!error && <Text style={styles.error}>{error}</Text>}

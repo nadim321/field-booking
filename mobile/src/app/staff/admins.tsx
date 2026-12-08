@@ -31,9 +31,9 @@ export default function TeamAccessScreen() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<(typeof ROLES)[number]>('staff');
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'staff' || !canManage) { setLoading(false); return; }
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try { setItems(await getAdmins(session.token)); }
     catch (err) { setError(errorMessage(err)); }
@@ -86,7 +86,7 @@ export default function TeamAccessScreen() {
   if (!canManage) return <Screen><EmptyView message={t('managerOnly')} /></Screen>;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <Text style={styles.heading}>{t('teamAccess')}</Text>
       {!!notice && <Text style={styles.notice}>{notice}</Text>}
       {!!error && <Text style={styles.error}>{error}</Text>}

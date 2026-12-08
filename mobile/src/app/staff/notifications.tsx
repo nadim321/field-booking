@@ -32,9 +32,9 @@ export default function NotificationsScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'staff') return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       setData(await getNotifications(session.token, {
@@ -73,7 +73,7 @@ export default function NotificationsScreen() {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <Text style={styles.heading}>{t('notifications')}</Text>
       {data && <Text style={styles.meta}>{data.mode === 'relay' ? t('smsRelayMode') : t('smsMockMode')}</Text>}
       {!!notice && <Text style={styles.notice}>{notice}</Text>}

@@ -86,7 +86,7 @@ export default function BookingResultScreen() {
   const verified = !!result.payment_attempt?.verified_payment;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load()}>
       <Text style={styles.heading}>{t('resultTitle')} #{result.booking_id}</Text>
       <View style={styles.card}>
         <View style={styles.row}>

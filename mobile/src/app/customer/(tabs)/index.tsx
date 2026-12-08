@@ -34,8 +34,8 @@ export default function BrowseSlots() {
   const [error, setError] = useState<string | null>(null);
   const [availableOnly, setAvailableOnly] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       setData(await getAvailableSlots(date));
@@ -51,7 +51,7 @@ export default function BrowseSlots() {
   const slots = (data?.slots ?? []).filter((slot) => !availableOnly || slot.status === 'available');
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <View style={styles.headingRow}>
         <View>
           <Text style={styles.heading}>{t('browseTitle')}</Text>

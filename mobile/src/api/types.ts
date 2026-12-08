@@ -126,6 +126,17 @@ export type StaffBooking = {
 
 export type Paged<T> = { items: T[]; page: number; page_size: number; total: number };
 
+export type MobileConfig = {
+  app_name?: string;
+  version?: string;
+  /** Minimum supported app version. Set via MOBILE_MIN_APP_VERSION on the backend. */
+  min_app_version?: string;
+  /** Optional update link (Play Store / APK) shown in the update prompt. */
+  update_url?: string;
+  push_enabled?: boolean;
+  timezone?: string;
+};
+
 export type BookingFilter = {
   q?: string;
   date_from?: string;

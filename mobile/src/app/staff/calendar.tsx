@@ -37,9 +37,9 @@ export default function CalendarScreen() {
   const start = weekStart(anchor);
   const end = shiftDate(start, 6);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'staff') return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try { setData(await getAdminCalendar(session.token, start, end)); }
     catch (err) { setError(errorMessage(err)); }
@@ -51,7 +51,7 @@ export default function CalendarScreen() {
   if (session?.role !== 'staff') return null;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <Text style={styles.heading}>{t('calendar')}</Text>
       <View style={styles.row}>
         <Button title="‹" variant="secondary" onPress={() => setAnchor(shiftDate(anchor, -7))} />

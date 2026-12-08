@@ -33,9 +33,9 @@ export default function StaffOperations() {
 
   const manager = session?.role === 'staff' && isManagerRole(session.staff.role);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'staff' || !manager) { setLoading(false); return; }
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       const [daily, pending] = await Promise.all([
@@ -87,7 +87,7 @@ export default function StaffOperations() {
   if (!manager) return <Screen><EmptyView message={t('managerOnly')} /></Screen>;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <Text style={styles.heading}>{t('operations')}</Text>
       {loading && <LoadingView />}
       {!loading && error && <ErrorView message={error} onRetry={() => void load()} />}

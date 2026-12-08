@@ -1,8 +1,13 @@
 import { apiRequest } from '../lib/http';
-import type { CancellationPolicy, PublicSettings } from './types';
+import type { CancellationPolicy, MobileConfig, PublicSettings } from './types';
 
 export function getBookingPolicy() {
   return apiRequest<CancellationPolicy>('/booking-policy');
+}
+
+/** Runtime/config flags + optional minimum-version gate for the mobile app. */
+export function getMobileConfig() {
+  return apiRequest<MobileConfig>('/mobile/config');
 }
 
 /** Public venue branding + current policy + auth feature flags. */

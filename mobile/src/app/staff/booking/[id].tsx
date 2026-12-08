@@ -88,7 +88,7 @@ export default function StaffBookingDetail() {
   if (!result) return null;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load()}>
       <Text style={styles.heading}>Booking #{result.booking_id}</Text>
       <View style={styles.card}>
         <View style={styles.row}>

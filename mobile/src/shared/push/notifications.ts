@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { router } from 'expo-router';
 import { PROJECT_ID } from '../../lib/config';
 import { registerDeviceToken } from '../../api/system';
@@ -15,10 +16,35 @@ Notifications.setNotificationHandler({
   }),
 });
 
+/**
+ * Android needs an explicit channel before notifications can show. app.json
+ * only names the default channel; this creates it with the brand colour and
+ * importance so push/booking alerts behave consistently on every device.
+ * Android 13+ also requires a channel to exist before the permission prompt
+ * appears, so token registration awaits this too.
+ */
+export async function ensureNotificationChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('kickoff-arena', {
+    name: 'Kickoff Arena',
+    description: 'Booking updates and reminders',
+    importance: AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 250, 250],
+    lightColor: '#15803d',
+  });
+}
+
+export function useNotificationChannel(): void {
+  useEffect(() => {
+    void ensureNotificationChannel();
+  }, []);
+}
+
 /** Expo Push token registration — best effort, never blocks app usage. */
 export async function registerPushToken(token: string, role: 'customer' | 'staff'): Promise<void> {
   if (!PROJECT_ID) return;
   try {
+    await ensureNotificationChannel();
     const current = await Notifications.getPermissionsAsync();
     if (current.status !== 'granted') {
       const request = await Notifications.requestPermissionsAsync();
@@ -42,7 +68,7 @@ export function usePushRegistration(): void {
   }, [session]);
 }
 
-/** Tap a notification -> navigate using the url carried in its data payload. */
+/** Tap a notification → navigate using the url carried in its data payload. */
 export function useNotificationObserver(): void {
   const last = Notifications.useLastNotificationResponse();
   const { session } = useAuth();

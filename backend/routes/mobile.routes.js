@@ -10,6 +10,10 @@ router.get('/api/mobile/config', (req, res) => {
     version: APP_VERSION,
     push_enabled: push.enabled(),
     timezone: 'Asia/Dhaka',
+    // The app prompts an update when nativeAppVersion falls below this value.
+    min_app_version: process.env.MOBILE_MIN_APP_VERSION || APP_VERSION,
+    // Optional install/update URL (Play Store listing or hosted APK).
+    update_url: process.env.MOBILE_UPDATE_URL || '',
   });
 });
 

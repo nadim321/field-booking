@@ -23,9 +23,9 @@ export default function StaffDashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'staff') return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       const [summary, recurring] = await Promise.all([
@@ -43,7 +43,7 @@ export default function StaffDashboardScreen() {
   if (session?.role !== 'staff') return null;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <Text style={styles.heading}>{t('dashboard')}</Text>
       {loading && <LoadingView />}
       {!loading && error && <ErrorView message={error} onRetry={() => void load()} />}

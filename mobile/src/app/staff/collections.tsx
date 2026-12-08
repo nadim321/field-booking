@@ -26,9 +26,9 @@ export default function CollectionsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'staff') return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       setData(await getCollectionReport(session.token, { start, end, page }));
@@ -45,7 +45,7 @@ export default function CollectionsScreen() {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <Text style={styles.heading}>{t('collections')}</Text>
 
       <View style={styles.card}>

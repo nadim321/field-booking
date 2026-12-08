@@ -24,9 +24,9 @@ export default function MyBookings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (session?.role !== 'customer') return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       setItems(await getMyBookings(session.token));
@@ -40,7 +40,7 @@ export default function MyBookings() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <View style={styles.headingRow}>
         <View>
           <Text style={styles.heading}>{t('myBookings')}</Text>
