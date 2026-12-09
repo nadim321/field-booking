@@ -53,6 +53,31 @@ exports.requestCancellation = async (req, res) => {
   finally { connection.release(); }
 };
 
+/** Signed, customer-scoped QR token for an approved booking. */
+exports.checkInToken = async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) throw failure('Invalid booking ID');
+  const [[booking]] = await query(`SELECT b.id FROM bookings b WHERE b.id=? AND b.customer_id=? AND b.status='approved'`, [id, req.customer.id]);
+  if (!booking) throw failure('Approved booking not found', 404);
+  const service = require('../services/bookings/checkin.service');
+  res.set('Cache-Control', 'no-store').json({
+    booking_id: id,
+    token: service.issueToken(id, req.customer.id),
+    expires_in_days: service.TOKEN_TTL_DAYS,
+  });
+};
+
+/** Customer notification inbox: real delivered messages for this phone number. */
+exports.notifications = async (req, res) => {
+  const [rows] = await query(`SELECT n.id, n.booking_id, n.event, n.status, n.message, n.scheduled_at, n.updated_at,
+      b.booking_date, s.start_time, s.end_time
+    FROM notification_jobs n
+    JOIN bookings b ON b.id=n.booking_id JOIN slots s ON s.id=b.slot_id
+    WHERE n.recipient=? AND n.status IN ('sent','simulated')
+    ORDER BY n.updated_at DESC LIMIT 100`, [req.customer.phone]);
+  res.set('Cache-Control', 'no-store').json({ items: rows });
+};
+
 exports.cancellationRequests = async (req, res) => {
   const [rows] = await query(`SELECT id,booking_id,reason,status,review_note,created_at,reviewed_at
     FROM customer_cancellation_requests WHERE customer_id=? ORDER BY id DESC`, [req.customer.id]);

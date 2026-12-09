@@ -47,7 +47,8 @@
           "color": "#15803d",
           "defaultChannel": "kickoff-arena"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "owner": "nadim321"
   }
