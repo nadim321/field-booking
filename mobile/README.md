@@ -24,6 +24,7 @@ npx expo start
 Defaults in `src/lib/config.ts` already cover the two simulator cases.
 
 ## Troubleshooting
+- **`TypeError: Promise.withResolvers is not a function`** — you are on Node 20; SDK 58 / Metro needs Node **22.13+**. Run `nvm use` (`.nvmrc` pins 22) before `npx expo start --clear`.
 - **"Network error" on web** — the backend must be running on port 5000, and web uses `EXPO_PUBLIC_API_ORIGIN_WEB` (default `http://localhost:5000`). Do not use the Android emulator alias `10.0.2.2` in a desktop browser.
 - **Buttons appear but login fails** — check the backend log: `DB_DRIVER` must match the actual server (`mysql` for MySQL on 3306), and credentials must be valid.
 - **No SMS on dev** — set `OTP_DEBUG_CODE=true` in `backend/.env`: the 6-digit code is returned in the API response and shown on the OTP screen (also logged when `OTP_LOG_CODE=true`). Demo mode (`MY_BOOKINGS_DEMO_CODE_ENABLED=true`) uses the fixed code `123456`. Disable both in production.

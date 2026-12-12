@@ -50,8 +50,24 @@ export function normalizeHost(value: string): string | null {
 // Cached for the lifetime of the app process — every API call reads this.
 let cachedHost: string | null = null;
 
+/**
+ * Dev-only escape hatch: ignore the turf persisted in SecureStore/localStorage
+ * and always use the origin bundled from EXPO_PUBLIC_API_ORIGIN(_WEB).
+ * Production builds ignore this flag so saved turf selections still win.
+ */
+function shouldForceBundledOrigin(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
+  const flag = process.env.EXPO_PUBLIC_FORCE_API_ORIGIN?.trim().toLowerCase();
+  return flag === '1' || flag === 'true' || flag === 'yes';
+}
+
 export async function getSelectedHost(): Promise<string> {
   if (cachedHost) return cachedHost;
+  if (shouldForceBundledOrigin()) {
+    const forced = defaultApiOrigin();
+    cachedHost = normalizeHost(forced) || forced;
+    return cachedHost;
+  }
   const stored = await storage.getItemAsync(SELECTED_HOST_KEY);
   cachedHost = (stored && normalizeHost(stored)) || defaultApiOrigin();
   return cachedHost;

@@ -28,7 +28,7 @@
       "favicon": "./assets/favicon.png"
     },
     "extra": {
-      "apiUrl": "https://booking.dreamscraftbd.com/api",
+      "apiUrl": "http://localhost:5000/api",
       "router": {
         "asyncRoutes": {
           "web": true
@@ -48,7 +48,8 @@
           "defaultChannel": "kickoff-arena"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "owner": "nadim321"
   }

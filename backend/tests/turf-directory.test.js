@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { listForRequest, originFor } = require('../services/turf-directory');
 
-function req(host = 'booking.dreamscraftbd.com', protocol = 'https') {
+function req(host = 'localhost:5000', protocol = 'https') {
   return { protocol, get: name => (name === 'host' ? host : undefined) };
 }
 
@@ -26,18 +26,18 @@ test('only active tenants are listed, with no database or storage fields', async
         { id: 'dhaka', slug: 'dhaka', name: 'Dhaka Turf', status: 'active' },
         { id: 'sylhet', slug: 'sylhet', name: 'Sylhet Turf', status: 'suspended' },
       ],
-      [['dhaka.booking.dreamscraftbd.com', 'dhaka']]
+      [['dhaka.localhost:5000', 'dhaka']]
     ),
   };
   const result = await listForRequest(req(), {
     tenancy,
-    rootDomains: ['booking.dreamscraftbd.com'],
-    publicSiteUrl: 'https://booking.dreamscraftbd.com',
+    rootDomains: ['localhost:5000'],
+    publicSiteUrl: 'http://localhost:5000',
   });
 
   assert.deepEqual(result, [
-    { id: 'default', name: 'Kickoff Arena', host: 'https://booking.dreamscraftbd.com' },
-    { id: 'dhaka', name: 'Dhaka Turf', host: 'https://dhaka.booking.dreamscraftbd.com' },
+    { id: 'default', name: 'Kickoff Arena', host: 'http://localhost:5000' },
+    { id: 'dhaka', name: 'Dhaka Turf', host: 'https://dhaka.localhost:5000' },
   ]);
   for (const turf of result) {
     assert.deepEqual(Object.keys(turf).sort(), ['host', 'id', 'name']);
@@ -54,14 +54,14 @@ test('a tenant without a custom domain falls back to its subdomain', async () =>
   };
   const result = await listForRequest(req(), {
     tenancy,
-    rootDomains: ['booking.dreamscraftbd.com'],
-    publicSiteUrl: 'https://booking.dreamscraftbd.com',
+    rootDomains: ['localhost:5000'],
+    publicSiteUrl: 'http://localhost:5000',
   });
-  assert.deepEqual(result, [{ id: 'khulna', name: 'Khulna Turf', host: 'https://khulna.booking.dreamscraftbd.com' }]);
+  assert.deepEqual(result, [{ id: 'khulna', name: 'Khulna Turf', host: 'https://khulna.localhost:5000' }]);
 });
 
 test('local development hosts keep http', async () => {
   assert.equal(originFor('localhost:5000'), 'http://localhost:5000');
   assert.equal(originFor('127.0.0.1:5000'), 'http://127.0.0.1:5000');
-  assert.equal(originFor('dhaka.booking.dreamscraftbd.com'), 'https://dhaka.booking.dreamscraftbd.com');
+  assert.equal(originFor('dhaka.localhost:5000'), 'https://dhaka.localhost:5000');
 });

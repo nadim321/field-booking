@@ -39,7 +39,7 @@ function fixture() {
           isGatewayUrl: () => true,
         };
       }
-      if (name.endsWith('config/env')) return { paymentPublicBaseUrl: 'https://booking.dreamscraftbd.com' };
+      if (name.endsWith('config/env')) return { paymentPublicBaseUrl: 'http://localhost:5000' };
       throw new Error(`Unexpected dependency: ${name}`);
     },
   };
@@ -52,16 +52,16 @@ function fixture() {
 
 test('gateway return URLs use the caller-supplied tenant host', async () => {
   const f = fixture();
-  await f.service.initiate(3, undefined, 'https://dhaka.booking.dreamscraftbd.com');
+  await f.service.initiate(3, undefined, 'https://dhaka.localhost:5000');
   for (const name of ['success', 'fail', 'cancel', 'ipn']) {
-    assert.equal(f.captured()[`${name}_url`], `https://dhaka.booking.dreamscraftbd.com/api/payments/${name}`);
+    assert.equal(f.captured()[`${name}_url`], `https://dhaka.localhost:5000/api/payments/${name}`);
   }
 });
 
 test('single-tenant callers keep the configured global base URL', async () => {
   const f = fixture();
   await f.service.initiate(3, undefined);
-  assert.equal(f.captured().success_url, 'https://booking.dreamscraftbd.com/api/payments/success');
+  assert.equal(f.captured().success_url, 'http://localhost:5000/api/payments/success');
 });
 
 test('a malformed base URL is rejected before contacting the gateway', async () => {

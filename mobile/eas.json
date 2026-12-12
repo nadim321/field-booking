@@ -17,8 +17,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_ORIGIN": "https://booking.dreamscraftbd.com",
-        "EXPO_PUBLIC_API_ORIGIN_WEB": "https://booking.dreamscraftbd.com"
+        "EXPO_PUBLIC_API_ORIGIN": "http://localhost:5000",
+        "EXPO_PUBLIC_API_ORIGIN_WEB": "http://localhost:5000"
       }
     },
     "production": {
@@ -27,8 +27,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_ORIGIN": "https://booking.dreamscraftbd.com",
-        "EXPO_PUBLIC_API_ORIGIN_WEB": "https://booking.dreamscraftbd.com"
+        "EXPO_PUBLIC_API_ORIGIN": "http://localhost:5000",
+        "EXPO_PUBLIC_API_ORIGIN_WEB": "http://localhost:5000"
       }
     }
   },

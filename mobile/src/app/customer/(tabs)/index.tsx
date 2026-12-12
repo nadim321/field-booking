@@ -81,6 +81,21 @@ export default function BrowseSlots() {
         <Text style={styles.filterText}>{t('available')} {t('only')}</Text>
       </Pressable>
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/customer/season' as never)}
+        style={({ pressed }) => [styles.seasonCard, pressed && styles.pressed]}
+      >
+        <View style={[styles.seasonIcon, { backgroundColor: colors.primarySoft }]}>
+          <MaterialIcons name="event-repeat" size={20} color={colors.primaryDark} />
+        </View>
+        <View style={styles.seasonCopy}>
+          <Text style={styles.seasonTitle}>{t('seasonTitle')}</Text>
+          <Text style={styles.seasonSub}>{t('requestSeason')}</Text>
+        </View>
+        <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
+      </Pressable>
+
       {loading && <LoadingView />}
       {!loading && error && <ErrorView message={error} onRetry={() => void load()} />}
       {!loading && !error && slots.length === 0 && <EmptyView message={t('noSlots')} />}
@@ -168,6 +183,22 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   checkboxOn: { backgroundColor: colors.primary },
   filterText: { color: colors.text, fontWeight: '600' },
+  seasonCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    ...shadow.sm,
+  },
+  seasonIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  seasonCopy: { flex: 1, gap: 2 },
+  seasonTitle: { fontSize: typography.bodyLarge, fontWeight: '800', color: colors.text },
+  seasonSub: { fontSize: typography.body, color: colors.muted },
+  pressed: { opacity: 0.8 },
   card: {
     backgroundColor: colors.surface,
     borderWidth: 1,

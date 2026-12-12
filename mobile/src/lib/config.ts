@@ -3,7 +3,9 @@ import { defaultApiOrigin, getSelectedHost } from './tenant';
 
 /**
  * API origin for normal requests: the turf the customer selected in the app.
- * Falls back to EXPO_PUBLIC_API_ORIGIN (single-turf installs / first launch).
+ * Falls back to EXPO_PUBLIC_API_ORIGIN (single-turf installs / first launch),
+ * unless EXPO_PUBLIC_FORCE_API_ORIGIN=1 in a development build, in which case
+ * the bundled origin always wins.
  */
 export async function getApiBaseUrl(): Promise<string> {
   return `${await getSelectedHost()}/api`;

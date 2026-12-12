@@ -24,7 +24,7 @@ cd backend
 # .env
 MULTITENANT=true
 CONTROL_DB_NAME=booking_control       # must differ from DB_NAME
-TENANT_ROOT_DOMAIN=booking.dreamscraftbd.com,localhost
+TENANT_ROOT_DOMAIN=localhost:5000,localhost
 DEFAULT_TENANT=default
 RUN_MIGRATIONS=true
 
@@ -37,16 +37,16 @@ Map the apex host to the existing install so it resolves to `default`:
 
 ```sql
 INSERT INTO tenant_domains (host, tenant_id)
-VALUES ('booking.dreamscraftbd.com', 'default');
+VALUES ('localhost:5000', 'default');
 ```
 
 For every new turf, add a DNS record + wildcard certificate for
-`*.booking.dreamscraftbd.com`, then:
+`*.localhost:5000`, then:
 
 ```bash
 TENANT_OWNER_PASSWORD='strong-password' npm run tenant:create -- \
   --id dhaka --name "Dhaka Turf" \
-  --host dhaka.booking.dreamscraftbd.com \
+  --host dhaka.localhost:5000 \
   --owner-username dhakaowner
 npm run tenant:clone-slots -- --from default --to dhaka
 npm run tenant:migrate -- --check
@@ -58,8 +58,8 @@ owner account, prepares `MEDIA_DIR/<tenant>/` and registers the control-plane ro
 Verify:
 
 ```bash
-curl -s https://booking.dreamscraftbd.com/api/directory/turfs
-curl -s -D- https://dhaka.booking.dreamscraftbd.com/api/settings/public | grep -i x-tenant
+curl -s http://localhost:5000/api/directory/turfs
+curl -s -D- https://dhaka.localhost:5000/api/settings/public | grep -i x-tenant
 ```
 
 ## App build

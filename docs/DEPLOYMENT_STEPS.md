@@ -93,13 +93,13 @@ Restart with the cPanel Node.js application manager / process supervisor.
 `NODE_ENV=production` and `MEDIA_DIR` must point outside the release directory.
 
 ```bash
-curl -s https://booking.dreamscraftbd.com/health/ready
+curl -s http://localhost:5000/health/ready
 ```
 
 Then verify the previously missing endpoints with a valid admin token:
 
 ```bash
-TOKEN=$(curl -s -X POST https://booking.dreamscraftbd.com/api/auth/login \
+TOKEN=$(curl -s -X POST http://localhost:5000/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"<admin>","password":"<password>"}' \
   | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
@@ -109,7 +109,7 @@ for p in admin/daily-summary admin/cancellation-requests \
   printf '%-30s ' "$p"
   curl -s -o /dev/null -w 'HTTP %{http_code}\n' \
     -H "Authorization: Bearer $TOKEN" \
-    "https://booking.dreamscraftbd.com/api/$p"
+    "http://localhost:5000/api/$p"
 done
 ```
 
